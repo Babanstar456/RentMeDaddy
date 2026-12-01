@@ -14,9 +14,37 @@ const store = require('./store');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const ON_VERCEL = Boolean(process.env.VERCEL);
+
+// Vercel: whichever entry it routes through (api/index.js or its Express
+// auto-detection of server/index.js), requests may arrive rewritten as
+// /api/index?rmdpath=<original>. Restore the real path, then warm up.
+function restoreVercelPath(req) {
+  const u = new URL(req.url, 'http://localhost');
+  let p = u.pathname;
+  const q = u.searchParams.get('rmdpath') ?? u.searchParams.get('__p');
+  u.searchParams.delete('rmdpath'); u.searchParams.delete('__p');
+  if (q !== null) p = q;
+  else if (p === '/api/index' || p.startsWith('/api/index/')) {
+    const m = req.headers['x-now-route-matches'] ? new URLSearchParams(req.headers['x-now-route-matches']).get('path') : null;
+    p = m !== null ? '/' + m : p.slice('/api/index'.length);
+  }
+  if (!p.startsWith('/')) p = '/' + p;
+  const qs = u.searchParams.toString();
+  return p + (qs ? '?' + qs : '');
+}
+app.use(async (req, res, next) => {
+  if (!ON_VERCEL) return next();
+  const before = req.url;
+  req.url = restoreVercelPath(req);
+  req.originalUrl = req.url;
+  if (process.env.RMD_DEBUG_ROUTING !== 'false') { res.setHeader('x-rmd-url-in', encodeURI(before)); res.setHeader('x-rmd-url-out', encodeURI(req.url)); }
+  try { await ensureReady(); } catch (e) { console.error('[warm-up]', e); }
+  next();
+});
 app.use(express.json({ limit: '300kb' }));
 app.use(['/layout.html', '/pages'], (_req, res) => res.status(404).end()); // templates aren't public pages
-app.use(express.static(path.join(__dirname, '..', 'public'), { index: false }));
+app.use(express.static(path.join(__dirname, '..', 'public'), { index: false, redirect: false }));
 pages.mount(app);
 
 // ------------------------------------------------------------------ AI verdict cache
@@ -45,7 +73,7 @@ async function scoreListings(list) {
   return results;
 }
 
-const SERVERLESS = Boolean(process.env.VERCEL);
+const SERVERLESS = ON_VERCEL;
 async function warmVerdicts() {
   try {
     const results = await scoreListings(getListings());
