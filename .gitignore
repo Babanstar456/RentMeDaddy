@@ -1,0 +1,12 @@
+node_modules/
+ai/.venv/
+ai/models/
+ai/__pycache__/
+data/cache/
+.env
+.DS_Store
+# secrets: never commit keys
+*.pem
+*service-account*.json
+rentmedaddy-*.json
+.env.*

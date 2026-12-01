@@ -1,0 +1,32 @@
+// Thin client for the Python AI service.
+const AI_URL = process.env.AI_URL || 'http://127.0.0.1:8000';
+
+class AiUnavailable extends Error {}
+
+async function call(path, body, timeoutMs = 10000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(AI_URL + path, {
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(typeof data.detail === 'string' ? data.detail : 'AI request rejected');
+      err.status = res.status;
+      err.detail = data.detail;
+      throw err;
+    }
+    return data;
+  } catch (e) {
+    if (e.status) throw e;
+    throw new AiUnavailable(`AI service unreachable at ${AI_URL} (${e.name === 'AbortError' ? 'timeout' : e.message})`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { call, AiUnavailable, AI_URL };

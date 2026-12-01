@@ -1,0 +1,130 @@
+{
+  "_meta": {
+    "city": "Kolkata",
+    "currency": "INR",
+    "rent_unit": "INR per sq.ft per month",
+    "buy_unit": "INR per sq.ft (carpet/super built-up blended)",
+    "note": "Indicative market bands, compiled for modelling. Edit these numbers to recalibrate both the Node API and the Python AI service; nothing else needs to change."
+  },
+  "localities": [
+    { "id": "alipore", "name": "Alipore", "zone": "South", "lat": 22.5300, "lng": 88.3300,
+      "rent": [60, 110], "buy": [16000, 26000], "tier": 5,
+      "scores": { "metro": 6, "schools": 9, "nightlife": 6, "greenery": 9, "it_hub": 4, "safety": 9, "hospitals": 9 },
+      "tagline": "Old money, wide avenues, the zoo next door.",
+      "landmarks": ["Alipore Zoo", "National Library", "Agri-Horticultural Garden"] },
+
+    { "id": "ballygunge", "name": "Ballygunge", "zone": "South", "lat": 22.5280, "lng": 88.3650,
+      "rent": [55, 100], "buy": [15000, 24000], "tier": 5,
+      "scores": { "metro": 6, "schools": 9, "nightlife": 8, "greenery": 7, "it_hub": 4, "safety": 9, "hospitals": 9 },
+      "tagline": "Gariahat bustle a block away from leafy quiet.",
+      "landmarks": ["Gariahat Market", "Ballygunge Phari", "Birla Mandir"] },
+
+    { "id": "park-street", "name": "Park Street", "zone": "Central", "lat": 22.5530, "lng": 88.3520,
+      "rent": [55, 95], "buy": [14000, 22000], "tier": 5,
+      "scores": { "metro": 9, "schools": 8, "nightlife": 10, "greenery": 5, "it_hub": 6, "safety": 8, "hospitals": 8 },
+      "tagline": "The street that never really goes to sleep.",
+      "landmarks": ["Park Street Metro", "Asiatic Society", "South Park Street Cemetery"] },
+
+    { "id": "chowringhee", "name": "Chowringhee", "zone": "Central", "lat": 22.5600, "lng": 88.3505,
+      "rent": [50, 90], "buy": [13000, 20000], "tier": 5,
+      "scores": { "metro": 10, "schools": 7, "nightlife": 9, "greenery": 8, "it_hub": 6, "safety": 8, "hospitals": 8 },
+      "tagline": "Maidan views and colonial facades.",
+      "landmarks": ["Maidan", "Indian Museum", "Esplanade"] },
+
+    { "id": "rabindra-sarobar", "name": "Rabindra Sarobar", "zone": "South", "lat": 22.5120, "lng": 88.3600,
+      "rent": [50, 90], "buy": [14000, 22000], "tier": 5,
+      "scores": { "metro": 8, "schools": 9, "nightlife": 7, "greenery": 10, "it_hub": 4, "safety": 9, "hospitals": 8 },
+      "tagline": "Morning walks by the lake, Southern Avenue evenings.",
+      "landmarks": ["Rabindra Sarobar Lake", "Southern Avenue", "Lake Mall"] },
+
+    { "id": "bhawanipore", "name": "Bhawanipore", "zone": "South", "lat": 22.5340, "lng": 88.3460,
+      "rent": [40, 70], "buy": [11000, 18000], "tier": 4,
+      "scores": { "metro": 9, "schools": 9, "nightlife": 7, "greenery": 5, "it_hub": 4, "safety": 9, "hospitals": 9 },
+      "tagline": "Dense, old, beloved: everything within a rickshaw ride.",
+      "landmarks": ["Jatin Das Park Metro", "Netaji Bhawan", "Bhawanipur Education Society"] },
+
+    { "id": "south-city", "name": "South City", "zone": "South", "lat": 22.5010, "lng": 88.3610,
+      "rent": [38, 65], "buy": [10000, 16000], "tier": 4,
+      "scores": { "metro": 6, "schools": 8, "nightlife": 8, "greenery": 6, "it_hub": 5, "safety": 9, "hospitals": 8 },
+      "tagline": "Gated towers and Kolkata's biggest mall.",
+      "landmarks": ["South City Mall", "Prince Anwar Shah Road", "Jodhpur Park"] },
+
+    { "id": "em-bypass", "name": "EM Bypass (Kasba–Anandapur)", "zone": "East", "lat": 22.5150, "lng": 88.3960,
+      "rent": [30, 52], "buy": [9500, 17000], "tier": 4,
+      "scores": { "metro": 6, "schools": 7, "nightlife": 6, "greenery": 6, "it_hub": 7, "safety": 8, "hospitals": 10 },
+      "tagline": "Hospital row and new-build towers.",
+      "landmarks": ["Ruby Crossing", "Acropolis Mall", "Science City"] },
+
+    { "id": "salt-lake", "name": "Salt Lake", "zone": "East", "lat": 22.5800, "lng": 88.4150,
+      "rent": [38, 70], "buy": [8500, 15000], "tier": 4,
+      "scores": { "metro": 7, "schools": 8, "nightlife": 6, "greenery": 8, "it_hub": 9, "safety": 9, "hospitals": 8 },
+      "tagline": "Planned blocks, Sector V a short cab away.",
+      "landmarks": ["Sector V", "City Centre 1", "Central Park"] },
+
+    { "id": "tollygunge", "name": "Tollygunge", "zone": "South", "lat": 22.4980, "lng": 88.3460,
+      "rent": [28, 48], "buy": [7500, 12000], "tier": 3,
+      "scores": { "metro": 9, "schools": 8, "nightlife": 6, "greenery": 7, "it_hub": 4, "safety": 8, "hospitals": 7 },
+      "tagline": "Tollywood studios and a metro on your doorstep.",
+      "landmarks": ["Tollygunge Club", "Mahanayak Uttam Kumar Metro", "Technicians Studio"] },
+
+    { "id": "jadavpur", "name": "Jadavpur", "zone": "South", "lat": 22.4990, "lng": 88.3710,
+      "rent": [25, 42], "buy": [6800, 11000], "tier": 3,
+      "scores": { "metro": 7, "schools": 9, "nightlife": 6, "greenery": 6, "it_hub": 5, "safety": 8, "hospitals": 7 },
+      "tagline": "Campus energy, adda culture, 8B bus stand.",
+      "landmarks": ["Jadavpur University", "8B Bus Stand", "Jadavpur Station"] },
+
+    { "id": "new-town", "name": "New Town", "zone": "East", "lat": 22.5920, "lng": 88.4840,
+      "rent": [22, 42], "buy": [5500, 10500], "tier": 3,
+      "scores": { "metro": 7, "schools": 7, "nightlife": 6, "greenery": 9, "it_hub": 10, "safety": 8, "hospitals": 7 },
+      "tagline": "Eco Park, IT parks and room to breathe.",
+      "landmarks": ["Eco Park", "Biswa Bangla Gate", "DLF IT Park"] },
+
+    { "id": "rajarhat", "name": "Rajarhat", "zone": "East", "lat": 22.6190, "lng": 88.4500,
+      "rent": [18, 30], "buy": [4500, 7500], "tier": 2,
+      "scores": { "metro": 5, "schools": 6, "nightlife": 4, "greenery": 7, "it_hub": 8, "safety": 7, "hospitals": 6 },
+      "tagline": "Value homes on the airport–IT corridor.",
+      "landmarks": ["Rajarhat Chowmatha", "Netaji Subhas Airport", "Kestopur"] },
+
+    { "id": "dum-dum", "name": "Dum Dum", "zone": "North", "lat": 22.6230, "lng": 88.3980,
+      "rent": [18, 30], "buy": [4800, 7500], "tier": 2,
+      "scores": { "metro": 9, "schools": 7, "nightlife": 4, "greenery": 5, "it_hub": 5, "safety": 7, "hospitals": 6 },
+      "tagline": "Metro terminus, airport close, prices still sane.",
+      "landmarks": ["Dum Dum Metro", "Nager Bazar", "Dum Dum Junction"] },
+
+    { "id": "behala", "name": "Behala", "zone": "South-West", "lat": 22.4980, "lng": 88.3100,
+      "rent": [18, 30], "buy": [4800, 8000], "tier": 2,
+      "scores": { "metro": 5, "schools": 7, "nightlife": 5, "greenery": 5, "it_hub": 3, "safety": 8, "hospitals": 6 },
+      "tagline": "Big-family neighbourhood with the Purple Line coming in.",
+      "landmarks": ["Behala Chowrasta", "Sakher Bazar", "Behala Flying Club"] },
+
+    { "id": "garia", "name": "Garia", "zone": "South", "lat": 22.4630, "lng": 88.3900,
+      "rent": [18, 30], "buy": [4800, 8000], "tier": 2,
+      "scores": { "metro": 8, "schools": 7, "nightlife": 4, "greenery": 6, "it_hub": 4, "safety": 8, "hospitals": 6 },
+      "tagline": "End of the metro, start of the suburbs.",
+      "landmarks": ["Kavi Nazrul Metro", "Garia Station", "Boral"] },
+
+    { "id": "howrah", "name": "Howrah", "zone": "West", "lat": 22.5958, "lng": 88.2636,
+      "rent": [15, 28], "buy": [4000, 7000], "tier": 2,
+      "scores": { "metro": 7, "schools": 6, "nightlife": 4, "greenery": 4, "it_hub": 3, "safety": 6, "hospitals": 6 },
+      "tagline": "Across the bridge, a city of its own.",
+      "landmarks": ["Howrah Station", "Howrah Bridge", "Shibpur Botanical Garden"] },
+
+    { "id": "joka", "name": "Joka", "zone": "South-West", "lat": 22.4480, "lng": 88.3060,
+      "rent": [13, 22], "buy": [3600, 5800], "tier": 1,
+      "scores": { "metro": 5, "schools": 6, "nightlife": 2, "greenery": 8, "it_hub": 2, "safety": 7, "hospitals": 5 },
+      "tagline": "IIM campus, open fields, the city's quiet edge.",
+      "landmarks": ["IIM Calcutta", "Joka Metro", "Diamond Harbour Road"] },
+
+    { "id": "madhyamgram", "name": "Madhyamgram", "zone": "North", "lat": 22.6920, "lng": 88.4500,
+      "rent": [11, 19], "buy": [3200, 5200], "tier": 1,
+      "scores": { "metro": 3, "schools": 6, "nightlife": 2, "greenery": 7, "it_hub": 4, "safety": 7, "hospitals": 5 },
+      "tagline": "Local trains, ponds and plenty of space.",
+      "landmarks": ["Madhyamgram Station", "Sodepur Road", "Airport Gate 2.5"] },
+
+    { "id": "barasat", "name": "Barasat", "zone": "North", "lat": 22.7220, "lng": 88.4800,
+      "rent": [10, 18], "buy": [3000, 4800], "tier": 1,
+      "scores": { "metro": 2, "schools": 6, "nightlife": 2, "greenery": 7, "it_hub": 3, "safety": 7, "hospitals": 5 },
+      "tagline": "District HQ; the most square feet per rupee.",
+      "landmarks": ["Barasat Junction", "Kalikrishna Girls' School", "Champadali More"] }
+  ]
+}

@@ -1,0 +1,25 @@
+    <section class="page-hero s-ink">
+      <p class="eyebrow"><b>03</b> / 05 · Homes</p>
+      <h1 class="title title--xl">Every listing, <em>price-checked.</em></h1>
+      <p class="lede">Live from MagicBricks. Each home is compared with what similar homes nearby should cost and labelled a great deal, fair, slightly high or overpriced.</p>
+    </section>
+
+    <section class="section s-bone section--tight" id="homes">
+      <form class="filters" id="filters">
+        <div class="seg" id="fMode"><button type="button" class="is-active" data-v="rent">Rent</button><button type="button" data-v="buy">Buy</button></div>
+        <select id="fLocality" aria-label="Locality"><option value="">All localities</option></select>
+        <select id="fBhk" aria-label="BHK"><option value="">Any BHK</option><option value="1">1 BHK</option><option value="2">2 BHK</option><option value="3">3 BHK</option><option value="4">4+ BHK</option></select>
+        <select id="fMax" aria-label="Max price"></select>
+        <select id="fFurnish" aria-label="Furnishing"><option value="">Any furnishing</option><option value="full">Fully furnished</option><option value="semi">Semi-furnished</option><option value="unfurnished">Unfurnished</option></select>
+        <select id="fVerdict" aria-label="AI verdict"><option value="">Any verdict</option><option value="great deal,fair price">Deals &amp; fair only</option><option value="great deal">Great deals only</option></select>
+        <select id="fSort" aria-label="Sort"><option value="deal">Best value (AI)</option><option value="price_asc">Price: low → high</option><option value="price_desc">Price: high → low</option><option value="rate_asc">Cheapest per sq.ft</option><option value="newest">Newest</option></select>
+        <button type="button" class="link-btn" id="fReset">Reset</button>
+      </form>
+      <div class="results-bar">
+        <p class="results-meta" id="resultsMeta"></p>
+        <label class="per-page"><span class="label">Per page</span>
+          <select id="fPerPage"><option>12</option><option>24</option><option>48</option></select></label>
+      </div>
+      <div class="grid" id="grid"></div>
+      <nav class="pager" id="pager" aria-label="Listing pages"></nav>
+    </section>

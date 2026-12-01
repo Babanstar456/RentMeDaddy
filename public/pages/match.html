@@ -1,0 +1,44 @@
+    <section class="page-hero s-wine">
+      <p class="eyebrow"><b>02</b> / 05 · Budget match</p>
+      <h1 class="title title--xl">Name your number. <em>We'll find your para.</em></h1>
+    </section>
+
+    <section class="section s-wine section--tight" id="match">
+      <div class="match">
+        <form class="panel match__form" id="matchForm">
+          <div class="field">
+            <span class="label">I want to</span>
+            <div class="seg" id="matchMode"><button type="button" class="is-active" data-v="rent">Rent</button><button type="button" data-v="buy">Buy</button></div>
+          </div>
+          <div class="field">
+            <span class="label">Budget</span>
+            <output id="budgetOut" class="budget-out"></output>
+            <input type="range" id="budgetRange" min="0" max="1000" step="1" aria-label="Budget" />
+            <div class="range-ends"><span id="budgetMin"></span><span id="budgetMax"></span></div>
+          </div>
+          <div class="field">
+            <span class="label">Home size</span>
+            <div class="seg" id="matchBhk"><button type="button" data-v="1">1 BHK</button><button type="button" class="is-active" data-v="2">2 BHK</button><button type="button" data-v="3">3 BHK</button><button type="button" data-v="4">4+</button></div>
+          </div>
+          <div class="field">
+            <span class="label">What matters</span>
+            <div class="prio" id="prio">
+              <button type="button" data-k="metro">Metro</button>
+              <button type="button" data-k="schools">Schools</button>
+              <button type="button" data-k="it_hub">IT hubs</button>
+              <button type="button" data-k="nightlife">Nightlife</button>
+              <button type="button" data-k="greenery">Green &amp; quiet</button>
+              <button type="button" data-k="safety">Safety</button>
+              <button type="button" data-k="hospitals">Hospitals</button>
+            </div>
+          </div>
+          <button class="btn btn--crimson btn--block" type="submit">Match my budget <span aria-hidden="true">→</span></button>
+          <p class="fine">The score is 60% affordability and 40% what you picked. Prices come from the AI model, not from asking prices.</p>
+        </form>
+        <div class="match__results">
+          <p class="match__summary" id="matchSummary">Pick a budget and press <em>Match</em>.</p>
+          <ol class="reco" id="recoList"></ol>
+          <nav class="pager" id="recoPager" aria-label="Results pages"></nav>
+        </div>
+      </div>
+    </section>

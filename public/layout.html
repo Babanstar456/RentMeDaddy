@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}" />
+  <meta name="theme-color" content="#07070a" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2307070a'/><text x='32' y='47' font-size='42' text-anchor='middle' fill='%23e5132b' font-family='Impact,sans-serif'>R</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@500;700&display=swap" rel="stylesheet" />
+  {{head}}
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body data-page="{{page}}">
+
+  <header class="nav" id="nav">
+    <a href="/" class="brand" aria-label="RentMeDaddy home">
+      <span class="brand__mark">R</span>
+      <span class="brand__name">RentMe<em>Daddy</em></span>
+    </a>
+    <nav class="nav__links" id="navLinks">
+      <a href="/explore" data-nav="explore"><i>01</i>Explore</a>
+      <a href="/match" data-nav="match"><i>02</i>Budget match</a>
+      <a href="/homes" data-nav="homes"><i>03</i>Homes</a>
+      <a href="/fair-price" data-nav="fair"><i>04</i>Fair price</a>
+      <a href="/rent-vs-buy" data-nav="yield"><i>05</i>Rent vs buy</a>
+    </nav>
+    <span class="nav__live" id="navLive" hidden><b></b><span>Live</span></span>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks"><span>Menu</span></button>
+  </header>
+
+  <main id="top">
+{{content}}
+  </main>
+
+  <footer class="footer s-wine">
+    <div class="footer__top">
+      <div>
+        <p class="eyebrow">Your budget · Your para · Your story</p>
+        <p class="footer__line">Your budget.<br /><em>Your Kolkata.</em></p>
+        <p class="footer__bn"><span class="bn">আবার দেখা হবে</span> · See you again.</p>
+      </div>
+      <nav class="footer__nav" aria-label="Footer">
+        <a href="/explore">Explore prices ↗</a>
+        <a href="/match">Budget match ↗</a>
+        <a href="/homes">Browse homes ↗</a>
+        <a href="/fair-price">Fair-price check ↗</a>
+        <a href="/rent-vs-buy">Rent vs buy ↗</a>
+        <a href="/api/health" target="_blank" rel="noopener">System status ↗</a>
+      </nav>
+    </div>
+    <p class="footer__mega" aria-hidden="true">RentMeDaddy</p>
+    <div class="footer__bottom">
+      <a href="#top">Back to the beginning ↑</a>
+      <p class="fine">Prices are model estimates from indicative market bands and live listings, not valuations. Listing data from MagicBricks via Apify. Always verify before paying a token amount.</p>
+    </div>
+  </footer>
+
+  <div class="stickybar" id="stickybar" aria-live="polite">
+    <div class="stickybar__text"><span class="stickybar__mode" id="sbMode">Rent</span><span id="sbLine">Set a budget to see what fits</span></div>
+    <a class="btn btn--crimson" href="/homes" id="sbCta">See homes →</a>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  {{scripts}}
+  <script src="/js/core.js"></script>
+  <script src="/js/{{page}}.js"></script>
+</body>
+</html>

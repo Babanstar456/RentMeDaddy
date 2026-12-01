@@ -1,0 +1,101 @@
+    <div class="intro" id="intro" aria-hidden="true">
+      <div class="intro__inner">
+        <p class="intro__bn">স্বাগতম</p>
+        <p class="intro__en">Welcome <em>home.</em></p>
+      </div>
+      <button class="intro__skip" id="skipIntro">Skip intro</button>
+    </div>
+
+    <section class="hero s-ink" id="hero">
+      <div class="hero__glow" aria-hidden="true"></div>
+      <div class="hero__meta">
+        <span>Kolkata · <span class="bn">কলকাতা</span></span>
+        <span>22.57° N · 88.36° E</span>
+        <span id="heroLive">AI price-checked</span>
+      </div>
+
+      <h1 class="hero__title">
+        <span class="line"><span>Your budget.</span></span>
+        <span class="line line--serif"><span><em>your</em> Kolkata.</span></span>
+      </h1>
+
+      <div class="hero__grid">
+        <p class="hero__lede">Rents here swing from about <b>₹10</b> to <b>₹110</b> per sq.ft a month, depending on the para. Tell us what you can spend. We'll show you where it works, which homes are priced fairly, and which ones to walk away from.</p>
+
+        <form class="ask" id="askForm" autocomplete="off">
+          <div class="ask__tabs" role="tablist">
+            <button type="button" class="tab is-active" data-mode="rent" role="tab" aria-selected="true">Rent</button>
+            <button type="button" class="tab" data-mode="buy" role="tab" aria-selected="false">Buy</button>
+            <span class="ask__hint">Ask in plain English, or Banglish</span>
+          </div>
+          <label class="sr-only" for="askInput">Describe what you're looking for</label>
+          <div class="ask__row">
+            <input id="askInput" name="q" type="text" maxlength="400" placeholder="2 BHK near metro under 35k in south Kolkata" />
+            <button class="btn btn--crimson" type="submit">Ask <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="ask__chips" id="askChips">
+            <button type="button" class="chip">1 BHK under 15k close to Sector V</button>
+            <button type="button" class="chip">3 BHK in Salt Lake budget 1.2 cr with parking</button>
+            <button type="button" class="chip">family flat near schools around 40k</button>
+            <button type="button" class="chip">buy 2bhk new town under 60 lakh</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="answer" id="answer" hidden></div>
+      <a href="#film" class="scroll-cue" aria-label="Scroll"><i></i>Scroll</a>
+    </section>
+
+    <div class="marquee s-bone" aria-label="Latest listings">
+      <div class="marquee__track" id="marquee"></div>
+    </div>
+
+    <section class="film" id="film">
+      <div class="film__stage">
+        <p class="film__kicker eyebrow">00 · The problem</p>
+        <h2 class="film__head">Same city.<br /><em>Eleven times the price.</em></h2>
+        <div class="film__frame">
+          <svg class="film__sky" viewBox="0 0 1440 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0509"/><stop offset=".62" stop-color="#5a0b1b"/><stop offset="1" stop-color="#e5132b"/></linearGradient></defs>
+            <rect width="1440" height="400" fill="url(#dusk)"/>
+            <circle cx="1080" cy="270" r="70" fill="#d9b46a" opacity=".85"/>
+            <g fill="#07070a">
+              <rect x="0" y="250" width="70" height="150"/><rect x="78" y="215" width="44" height="185"/><rect x="128" y="270" width="60" height="130"/>
+              <rect x="230" y="300" width="240" height="100"/><rect x="290" y="268" width="120" height="34"/>
+              <path d="M300 270 Q350 175 400 270 Z"/><rect x="345" y="176" width="10" height="26"/><path d="M335 176 l15 -18 l15 18z"/>
+              <rect x="505" y="285" width="5" height="115"/><path d="M507 285 q-30 -6 -40 10 q22 -12 40 -6 q-10 -22 -34 -24 q26 2 34 18 q8 -20 34 -18 q-26 6 -30 22 q22 -8 40 8 q-20 -14 -44 -10z"/>
+              <rect x="610" y="240" width="50" height="160"/><rect x="666" y="200" width="38" height="200"/><rect x="710" y="262" width="70" height="138"/>
+              <path d="M800 400 L800 360 L1180 360 L1180 400 Z"/>
+              <path d="M860 360 L880 215 L900 215 L920 360 Z M1060 360 L1080 215 L1100 215 L1120 360 Z"/>
+              <path d="M890 217 L990 315 L1090 217 L1090 229 L990 327 L890 229 Z"/>
+              <path d="M800 360 L890 225 L890 237 L812 360 Z M1180 360 L1090 225 L1090 237 L1168 360 Z"/>
+              <rect x="1210" y="232" width="54" height="168"/><rect x="1270" y="270" width="40" height="130"/><rect x="1318" y="210" width="46" height="190"/><rect x="1372" y="280" width="68" height="120"/>
+            </g>
+            <g class="tram"><rect x="560" y="370" width="120" height="24" rx="4" fill="#d9b46a"/><rect x="572" y="375" width="16" height="10" fill="#07070a"/><rect x="594" y="375" width="16" height="10" fill="#07070a"/><rect x="616" y="375" width="16" height="10" fill="#07070a"/><rect x="638" y="375" width="16" height="10" fill="#07070a"/></g>
+          </svg>
+          <div class="film__numbers">
+            <div><span class="eyebrow">Barasat</span><b>₹10</b><small>per sq.ft / month</small></div>
+            <div class="film__arrow" aria-hidden="true">→</div>
+            <div><span class="eyebrow">Alipore</span><b>₹110</b><small>per sq.ft / month</small></div>
+          </div>
+        </div>
+        <div class="film__curtain" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="section s-bone chapters">
+      <div class="section__head section__head--split">
+        <div>
+          <p class="eyebrow">The chapters</p>
+          <h2 class="title">Five ways <em>to stop guessing.</em></h2>
+        </div>
+        <p class="lede">Each chapter answers one question you'd otherwise ask a broker, using live listings and a price model trained on Kolkata's market.</p>
+      </div>
+      <div class="chapter-list" id="chapterList">
+        <a class="chapter" href="/explore"><span class="chapter__n">01</span><span class="chapter__t">Explore <em>prices</em></span><span class="chapter__d">Twenty paras on one spectrum and one map.</span><span class="chapter__s" data-stat="localities">20 localities</span><span class="chapter__go">↗</span></a>
+        <a class="chapter" href="/match"><span class="chapter__n">02</span><span class="chapter__t">Budget <em>match</em></span><span class="chapter__d">Name your number. We rank the neighbourhoods.</span><span class="chapter__s">AI ranked</span><span class="chapter__go">↗</span></a>
+        <a class="chapter" href="/homes"><span class="chapter__n">03</span><span class="chapter__t">Live <em>homes</em></span><span class="chapter__d">Every listing labelled a great deal, fair, or overpriced.</span><span class="chapter__s" data-stat="listings">Live listings</span><span class="chapter__go">↗</span></a>
+        <a class="chapter" href="/fair-price"><span class="chapter__n">04</span><span class="chapter__t">Fair <em>price</em></span><span class="chapter__d">Know the number before you sign.</span><span class="chapter__s" data-stat="accuracy">P10 – P90</span><span class="chapter__go">↗</span></a>
+        <a class="chapter" href="/rent-vs-buy"><span class="chapter__n">05</span><span class="chapter__t">Rent <em>or buy</em></span><span class="chapter__d">The quiet maths of a Kolkata flat.</span><span class="chapter__s">Yield by para</span><span class="chapter__go">↗</span></a>
+      </div>
+    </section>

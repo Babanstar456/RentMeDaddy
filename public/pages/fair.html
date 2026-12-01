@@ -1,0 +1,42 @@
+    <section class="page-hero s-ink">
+      <p class="eyebrow"><b>04</b> / 05 · Fair price</p>
+      <h1 class="title title--xl">Before you sign, <em>know the number.</em></h1>
+      <p class="lede">Describe any home. A model trained on Kolkata price bands returns a likely range, which you can use to negotiate.</p>
+    </section>
+
+    <section class="section s-ink section--tight" id="fair">
+      <div class="fair">
+        <form class="panel fair__form" id="fairForm">
+          <div class="field"><span class="label">Mode</span>
+            <div class="seg" id="eMode"><button type="button" class="is-active" data-v="rent">Rent</button><button type="button" data-v="buy">Buy</button></div></div>
+          <label class="field"><span class="label">Locality</span><select id="eLocality" required></select></label>
+          <div class="row2">
+            <label class="field"><span class="label">BHK</span><select id="eBhk"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+            <label class="field"><span class="label">Area · sq.ft</span><input id="eSqft" type="number" min="200" max="9000" value="950" /></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span class="label">Floor</span><input id="eFloor" type="number" min="0" max="60" value="3" /></label>
+            <label class="field"><span class="label">Of total</span><input id="eTotal" type="number" min="1" max="60" value="8" /></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span class="label">Age · yrs</span><input id="eAge" type="number" min="0" max="80" value="5" /></label>
+            <label class="field"><span class="label">Furnishing</span><select id="eFurnish"><option value="unfurnished">Unfurnished</option><option value="semi" selected>Semi</option><option value="full">Full</option></select></label>
+          </div>
+          <div class="field"><span class="label">Amenities</span>
+            <div class="prio prio--sm" id="eAmen">
+              <button type="button" data-k="lift" class="is-on">Lift</button><button type="button" data-k="parking" class="is-on">Parking</button>
+              <button type="button" data-k="security" class="is-on">Security</button><button type="button" data-k="power_backup">Power backup</button>
+              <button type="button" data-k="gym">Gym</button><button type="button" data-k="pool">Pool</button>
+            </div></div>
+          <label class="field"><span class="label">Asking price · optional</span><input id="eAsk" type="number" min="0" placeholder="e.g. 32000" /></label>
+          <button class="btn btn--crimson btn--block" type="submit">Estimate fair price <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="fair__result" id="fairResult">
+          <div class="placeholder">
+            <p class="eyebrow">Your estimate appears here</p>
+            <p class="placeholder__big">P10 <em>to</em> P90</p>
+            <p class="lede">A likely range, not a single guess.</p>
+          </div>
+        </div>
+      </div>
+    </section>

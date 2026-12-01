@@ -1,0 +1,30 @@
+    <section class="page-hero s-ink">
+      <p class="eyebrow"><b>01</b> / 05 · Explore</p>
+      <h1 class="title title--xl">Twenty paras. <em>One budget.</em></h1>
+      <p class="lede">Market bands per sq.ft for every locality we track. The crimson line shows what your budget buys for a typical home.</p>
+    </section>
+
+    <section class="section s-bone section--tight" id="spectrum">
+      <div class="spectrum-controls">
+        <div class="seg" id="specMode"><button class="is-active" data-v="rent">Rent / mo</button><button data-v="buy">Buy</button></div>
+        <div class="seg" id="specBhk"><button data-v="1">1 BHK</button><button class="is-active" data-v="2">2 BHK</button><button data-v="3">3 BHK</button><button data-v="4">4 BHK</button></div>
+        <label class="budget-inline"><span class="label">Budget</span><input type="range" id="specRange" min="0" max="1000" aria-label="Budget" /><output id="specOut"></output></label>
+      </div>
+      <p class="spectrum-budget" id="specBudget"></p>
+      <div class="spectrum" id="spectrumList"></div>
+    </section>
+
+    <section class="section s-ink" id="map-section">
+      <div class="section__head section__head--split">
+        <div>
+          <p class="eyebrow">The map</p>
+          <h2 class="title">Where money <em>goes further.</em></h2>
+        </div>
+        <p class="lede">Circles are sized and coloured by ₹/sq.ft, from mint (cheapest) through gold to crimson. Tap a circle for its band and the homes listed there.</p>
+      </div>
+      <div class="map-wrap">
+        <div id="map" role="region" aria-label="Map of Kolkata localities by price"></div>
+        <div class="map-legend" id="mapLegend"></div>
+      </div>
+      <div class="next-chapter"><a href="/match">Next: Budget match <span>→</span></a></div>
+    </section>
