@@ -1,0 +1,44 @@
+    <section class="page-hero s-ink page-hero--compact">
+      <p class="eyebrow"><b>CRM</b> · For owners</p>
+      <h1 class="title">Owner <em>desk.</em></h1>
+      <div class="tabs tabs--big" id="tabs" role="tablist">
+        <button data-tab="overview" class="is-active">Overview</button>
+        <button data-tab="leads">Leads</button>
+        <button data-tab="bookings">PG bookings</button>
+        <button data-tab="properties">Properties</button>
+        <a class="btn btn--crimson btn--sm" href="/post">+ Post property</a>
+      </div>
+    </section>
+
+    <section class="section s-bone section--tight crm">
+      <div data-panel="overview">
+        <div class="kpis" id="kpis"></div>
+        <div class="crm__two">
+          <div><p class="eyebrow">AI priority: call these first</p><div id="hotList" class="leadlist"></div></div>
+          <div><p class="eyebrow">Follow-ups due</p><div id="dueList" class="leadlist"></div></div>
+        </div>
+      </div>
+
+      <div data-panel="leads" hidden>
+        <div class="results-bar">
+          <div class="pipeline" id="pipeline"></div>
+          <div class="results-actions">
+            <input type="search" id="leadQ" placeholder="Search name, phone, listing…" class="input" />
+            <select id="leadSort" class="input"><option value="score">AI score</option><option value="newest">Newest</option></select>
+          </div>
+        </div>
+        <div id="leadList" class="leadlist"></div>
+        <nav class="pager" id="leadPager" aria-label="Lead pages"></nav>
+      </div>
+
+      <div data-panel="bookings" hidden>
+        <p class="lede" style="margin:0 0 20px">Bed booking requests for your PGs. Confirming one takes a bed out of availability automatically.</p>
+        <div id="bookList" class="leadlist"></div>
+        <nav class="pager" id="bookPager" aria-label="Booking pages"></nav>
+      </div>
+
+      <div data-panel="properties" hidden>
+        <div id="propList"></div>
+        <nav class="pager" id="propPager" aria-label="Property pages"></nav>
+      </div>
+    </section>

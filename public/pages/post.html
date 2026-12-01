@@ -1,0 +1,88 @@
+    <section class="page-hero s-ink">
+      <p class="eyebrow"><b>Owners</b> · Post property free</p>
+      <h1 class="title title--xl">List it. <em>Let AI do the rest.</em></h1>
+      <p class="lede">Zero brokerage. AI suggests the right price, writes your listing and scores every enquiry in your CRM.</p>
+    </section>
+
+    <section class="section s-bone section--tight">
+      <ol class="steps" id="steps">
+        <li class="is-active" data-step="1"><b>01</b>Type</li>
+        <li data-step="2"><b>02</b>Location &amp; details</li>
+        <li data-step="3"><b>03</b>Price &amp; AI writer</li>
+        <li data-step="4"><b>04</b>Photos &amp; publish</li>
+      </ol>
+
+      <form class="wizard" id="wizard" novalidate>
+        <!-- 1 -->
+        <fieldset class="wstep" data-step="1">
+          <legend class="title">What are you <em>listing?</em></legend>
+          <div class="cat-pick" id="catPick">
+            <button type="button" data-cat="residential"><b>Flat / house</b><span>Rent or sell an apartment, builder floor or house.</span></button>
+            <button type="button" data-cat="pg"><b>PG / hostel</b><span>Beds by room type, food, rules, near colleges.</span></button>
+            <button type="button" data-cat="commercial"><b>Commercial</b><span>Office, co-working, shop, showroom or warehouse.</span></button>
+          </div>
+          <div class="field" id="modeField"><span class="label">I want to</span><div class="seg" id="wMode"><button type="button" class="is-active" data-v="rent">Rent / lease out</button><button type="button" data-v="buy">Sell</button></div></div>
+        </fieldset>
+
+        <!-- 2 -->
+        <fieldset class="wstep" data-step="2" hidden>
+          <legend class="title">Where &amp; <em>what.</em></legend>
+          <div class="grid2">
+            <label class="field"><span class="label">Locality</span><select id="wLocality" required></select></label>
+            <label class="field"><span class="label">Building / PG name</span><input id="wBuilding" maxlength="60" placeholder="e.g. Palash Residency" /></label>
+          </div>
+          <div data-for="residential commercial">
+            <div class="grid4">
+              <label class="field" data-for="residential"><span class="label">BHK</span><select id="wBhk"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+              <label class="field" data-for="commercial"><span class="label">Type</span><select id="wCtype"><option value="office">Office</option><option value="coworking">Co-working</option><option value="shop">Shop</option><option value="showroom">Showroom</option><option value="warehouse">Warehouse / godown</option></select></label>
+              <label class="field"><span class="label">Area · sq.ft</span><input id="wSqft" type="number" min="100" value="950" /></label>
+              <label class="field"><span class="label">Floor</span><input id="wFloor" type="number" min="0" value="2" /></label>
+              <label class="field"><span class="label">Total floors</span><input id="wTotal" type="number" min="1" value="5" /></label>
+              <label class="field"><span class="label">Age · years</span><input id="wAge" type="number" min="0" value="5" /></label>
+              <label class="field"><span class="label">Furnishing</span><select id="wFurnish"><option value="unfurnished">Unfurnished</option><option value="semi" selected>Semi</option><option value="full">Full</option></select></label>
+              <label class="field" data-for="commercial"><span class="label">Seats</span><input id="wSeats" type="number" min="0" placeholder="optional" /></label>
+            </div>
+            <div class="field"><span class="label">Amenities</span><div class="chips" id="wAmenRes"><button type="button" data-v="lift" class="is-on">Lift</button><button type="button" data-v="parking">Parking</button><button type="button" data-v="security" class="is-on">Security</button><button type="button" data-v="power_backup">Power backup</button><button type="button" data-v="gym">Gym</button><button type="button" data-v="pool">Pool</button></div></div>
+          </div>
+          <div data-for="pg">
+            <div class="grid4">
+              <label class="field"><span class="label">For</span><select id="wGender"><option value="boys">Boys</option><option value="girls">Girls</option><option value="coed">Co-ed / co-living</option></select></label>
+              <label class="field"><span class="label">Suitable for</span><select id="wFor"><option value="both">Students &amp; professionals</option><option value="students">Students</option><option value="professionals">Professionals</option></select></label>
+              <label class="field"><span class="label">Food</span><select id="wFood"><option value="veg">Veg meals included</option><option value="nonveg">Veg + non-veg</option><option value="none">No food</option></select></label>
+            </div>
+            <div class="field"><span class="label">Room types &amp; beds</span>
+              <div class="rooms" id="wRooms"></div>
+              <button type="button" class="btn btn--ghost btn--sm" id="addRoom">+ Add room type</button>
+            </div>
+            <div class="field"><span class="label">Amenities</span><div class="chips" id="wAmenPg"><button type="button" data-v="wifi" class="is-on">Wi-Fi</button><button type="button" data-v="laundry">Laundry</button><button type="button" data-v="housekeeping">Housekeeping</button><button type="button" data-v="power_backup">Power backup</button><button type="button" data-v="cctv" class="is-on">CCTV</button><button type="button" data-v="gym">Gym</button><button type="button" data-v="fridge">Fridge</button><button type="button" data-v="tv">TV</button></div></div>
+            <label class="field"><span class="label">House rules (one per line)</span><textarea id="wRules" rows="3" placeholder="Gate closes at 10:30 pm&#10;No smoking"></textarea></label>
+          </div>
+        </fieldset>
+
+        <!-- 3 -->
+        <fieldset class="wstep" data-step="3" hidden>
+          <legend class="title">Price &amp; <em>words.</em></legend>
+          <div class="ai-box" id="aiBox"><p class="eyebrow">AI assistant</p><p>Get a suggested price range and a written listing based on your details and the locality.</p>
+            <button type="button" class="btn btn--crimson" id="aiBtn">✦ Generate with AI</button><div id="aiOut"></div></div>
+          <label class="field" data-for="residential commercial"><span class="label" id="priceLabel">Monthly rent (₹)</span><input id="wPrice" type="number" min="1000" placeholder="e.g. 28000" /></label>
+          <p class="fine" data-for="pg">Bed prices are set per room type in step 2; AI suggestions appear above.</p>
+          <label class="field"><span class="label">Title</span><input id="wTitle" maxlength="120" /></label>
+          <label class="field"><span class="label">Description</span><textarea id="wDesc" rows="6" maxlength="2000"></textarea></label>
+        </fieldset>
+
+        <!-- 4 -->
+        <fieldset class="wstep" data-step="4" hidden>
+          <legend class="title">Photos &amp; <em>contact.</em></legend>
+          <label class="field"><span class="label">Photo links (one per line, https://…)</span><textarea id="wPhotos" rows="4" placeholder="https://…/living-room.jpg"></textarea></label>
+          <p class="fine">Paste image links (Google Photos shared link, Cloudinary, etc.). Listings with 4+ photos get far more enquiries.</p>
+          <label class="field"><span class="label">Contact number (shown only to signed-in users)</span><input id="wPhone" type="tel" placeholder="98300 00000" /></label>
+          <div class="review" id="review"></div>
+        </fieldset>
+
+        <div class="wizard__nav">
+          <button type="button" class="btn btn--ghost" id="prevBtn" hidden>← Back</button>
+          <button type="button" class="btn btn--ink" id="nextBtn">Continue <span>→</span></button>
+          <button type="submit" class="btn btn--crimson" id="publishBtn" hidden>Publish listing <span>→</span></button>
+        </div>
+      </form>
+    </section>

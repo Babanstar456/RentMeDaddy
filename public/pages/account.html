@@ -1,0 +1,43 @@
+    <section class="page-hero s-wine page-hero--compact">
+      <p class="eyebrow"><b>Account</b></p>
+      <h1 class="title" id="hello">Your <em>corner.</em></h1>
+      <div class="tabs tabs--big" id="tabs" role="tablist">
+        <button data-tab="alerts" class="is-active">Alerts</button>
+        <button data-tab="notifications">Notifications</button>
+        <button data-tab="shortlist">Shortlist</button>
+        <button data-tab="enquiries">Enquiries &amp; bookings</button>
+        <button data-tab="recent">Recently viewed</button>
+        <button data-tab="profile">Profile</button>
+      </div>
+    </section>
+
+    <section class="section s-bone section--tight">
+      <div data-panel="alerts">
+        <div class="results-bar"><p class="lede" style="margin:0">Saved searches. We notify you when new matches appear or prices drop, ranked by AI value.</p>
+          <div class="results-actions"><button class="btn btn--ghost btn--sm" id="pushBtn">Enable desktop alerts</button></div></div>
+        <div class="quick-alerts"><span class="label">Quick add</span>
+          <button class="chip" data-quick='{"category":"residential","mode":"rent","bhk":"2","maxPrice":"25000"}'>2 BHK under ₹25k</button>
+          <button class="chip" data-quick='{"category":"pg","gender":"girls","verdict":"great deal"}'>Girls PG · great deals</button>
+          <button class="chip" data-quick='{"category":"pg","college":"ju","maxPrice":"8000"}'>PG near JU under ₹8k</button>
+          <button class="chip" data-quick='{"category":"commercial","ctype":"coworking","mode":"rent"}'>Co-working seats</button>
+          <button class="chip" data-quick='{"category":"residential","mode":"buy","localities":"new-town","maxPrice":"6000000"}'>Buy in New Town under ₹60 L</button></div>
+        <div id="alertList" class="alerts"></div>
+      </div>
+      <div data-panel="notifications" hidden>
+        <div class="results-bar"><p class="results-meta" id="notifMeta"></p><button class="btn btn--ghost btn--sm" id="readAll">Mark all read</button></div>
+        <div id="notifList" class="notifs"></div>
+        <nav class="pager" id="notifPager" aria-label="Notification pages"></nav>
+      </div>
+      <div data-panel="shortlist" hidden><div class="grid" id="shortGrid"></div><nav class="pager" id="shortPager"></nav></div>
+      <div data-panel="enquiries" hidden><div id="enqList" class="enqs"></div><nav class="pager" id="enqPager"></nav></div>
+      <div data-panel="recent" hidden><div class="grid" id="recentGrid"></div></div>
+      <div data-panel="profile" hidden>
+        <form class="panel profile" id="profileForm">
+          <label class="field"><span class="label">Name</span><input id="pName" maxlength="60" /></label>
+          <label class="field"><span class="label">Phone</span><input id="pPhone" type="tel" /></label>
+          <div class="field"><span class="label">Account type</span><div class="seg" id="pRole"><button type="button" data-v="finder">Rent finder</button><button type="button" data-v="owner">Owner</button></div></div>
+          <p class="fine" id="pEmail"></p>
+          <div class="answer__actions"><button class="btn btn--crimson" type="submit">Save</button><button type="button" class="btn btn--ghost" id="signOut">Sign out</button></div>
+        </form>
+      </div>
+    </section>

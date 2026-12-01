@@ -17,11 +17,11 @@ def _restore(scope):
     """vercel.json rewrites /ai-svc/<path> to /api/ai_svc?__p=/<path>; recover <path>."""
     from urllib.parse import parse_qsl, urlencode
     qs = parse_qsl(scope.get("query_string", b"").decode(), keep_blank_values=True)
-    orig = next((v for k, v in qs if k == "__p"), None)
+    orig = next((v for k, v in qs if k in ("rmdpath", "__p")), None)
     path = scope.get("path", "")
     if orig is not None:
         path = orig if orig.startswith("/") else "/" + orig
-        qs = [(k, v) for k, v in qs if k != "__p"]
+        qs = [(k, v) for k, v in qs if k not in ("rmdpath", "__p")]
     else:
         for p in PREFIXES:
             if path == p or path.startswith(p + "/"):
