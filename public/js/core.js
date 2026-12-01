@@ -14,8 +14,13 @@
   const money = (n, mode) => (mode === 'rent' ? inr(n) : short(n));
   const perMonth = (mode) => (mode === 'rent' ? '<small>/mo</small>' : '');
 
-  async function api(path, body) {
-    const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+  // Auth token provider is set once auth initialises (Firebase ID token or dev token).
+  let tokenProvider = async () => null;
+  async function api(path, body, method) {
+    const headers = body ? { 'Content-Type': 'application/json' } : {};
+    const t = await tokenProvider().catch(() => null);
+    if (t) headers.Authorization = 'Bearer ' + t;
+    const res = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers, body: body ? JSON.stringify(body) : undefined });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     return data;
@@ -155,20 +160,46 @@
   const verdictCls = (v) => 'v--' + String(v).replace(/ /g, '-');
   const badge = (ai) => (ai ? `<span class="badge ${verdictCls(ai.verdict)}"><i></i>${esc(ai.verdict)}</span>` : '');
 
+  const CTYPE = { office: 'Office', coworking: 'Co-working', shop: 'Shop', showroom: 'Showroom', warehouse: 'Warehouse' };
+  const GENDER = { boys: 'Boys', girls: 'Girls', coed: 'Co-ed' };
+  const FOOD = { veg: 'Veg meals', nonveg: 'Veg + non-veg meals', none: 'No food' };
+  const shortlist = new Set();
+  const heart = (id) => `<span class="heart ${shortlist.has(id) ? 'is-on' : ''}" role="button" tabindex="0" aria-label="Shortlist" data-heart="${esc(id)}">♥</span>`;
+
   function cardHTML(l) {
-    const delta = l.ai ? `<span class="card__delta"><span class="${l.ai.delta_pct > 0 ? 'up' : 'down'}">${l.ai.delta_pct > 0 ? '▲' : '▼'} ${Math.abs(l.ai.delta_pct)}%</span> vs AI fair price ${esc(money(l.ai.fair_price, l.mode))}</span>` : '';
-    const furn = l.furnishing === 'full' ? 'Furnished' : l.furnishing === 'semi' ? 'Semi-furnished' : 'Unfurnished';
+    const cat = l.category || 'residential';
+    const price = l.fromPrice ?? l.price;
+    const delta = l.ai ? `<span class="card__delta"><span class="${l.ai.delta_pct > 0 ? 'up' : 'down'}">${l.ai.delta_pct > 0 ? '▲' : '▼'} ${Math.abs(l.ai.delta_pct)}%</span> vs AI fair price ${esc(money(l.ai.fair_price, l.mode))}${cat === 'pg' ? '/bed' : ''}</span>` : '';
+    let loc, facts, priceTag;
+    if (cat === 'pg') {
+      loc = `${esc(l.localityName)} · ${GENDER[l.gender] || ''} PG`;
+      priceTag = `${esc(inr(price))}<small>/bed</small>`;
+      facts = [(l.rooms || []).map((r) => r.type).join(' · ') + ' sharing', FOOD[l.food], l.distanceKm != null ? `${l.distanceKm} km to campus` : l.college ? `${l.college.km} km · ${esc(l.college.name)}` : '',
+        l.bedsAvailable != null ? `${l.bedsAvailable} beds free` : '', l.rating ? `★ ${l.rating}` : ''];
+    } else if (cat === 'commercial') {
+      loc = `${esc(l.localityName)} · ${CTYPE[l.ctype] || 'Commercial'}`;
+      priceTag = `${esc(money(price, l.mode))}${perMonth(l.mode)}`;
+      facts = [`${(l.sqft || 0).toLocaleString('en-IN')} sq.ft`, `₹${(l.rate || 0).toLocaleString('en-IN')}/sq.ft`, l.seats ? `${l.seats} seats` : '', l.floor === 0 ? 'Ground floor' : `Floor ${l.floor}`];
+    } else {
+      const furn = l.furnishing === 'full' ? 'Furnished' : l.furnishing === 'semi' ? 'Semi-furnished' : 'Unfurnished';
+      loc = `${esc(l.localityName)} · ${l.bhk} BHK`;
+      priceTag = `${esc(money(price, l.mode))}${perMonth(l.mode)}`;
+      facts = [`${l.sqft} sq.ft`, `₹${(l.rate || 0).toLocaleString('en-IN')}/sq.ft`, `Floor ${l.floor}/${l.total_floors}`, furn];
+    }
+    const flags = [l.verified ? '<span class="flag flag--ok">Verified</span>' : '', l.source === 'owner' ? '<span class="flag">Owner · zero brokerage</span>' : '',
+      l.source === 'sample' ? '<span class="flag flag--muted">Sample</span>' : ''].join('');
     return `<a class="card" href="/listing/${encodeURIComponent(l.id)}">
       <div class="card__art">
         ${l.image ? `<img src="${esc(l.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${houseArt(l)}
-        ${badge(l.ai)}
-        <div class="card__over"><span class="card__price">${esc(money(l.price, l.mode))}${perMonth(l.mode)}</span><span class="card__posted">${l.postedDaysAgo === 0 ? 'Today' : l.postedDaysAgo + 'd ago'} · ${esc(l.postedBy)}</span></div>
+        ${badge(l.ai)}${heart(l.id)}
+        <div class="card__over"><span class="card__price">${priceTag}</span><span class="card__posted">${l.postedDaysAgo === 0 ? 'Today' : (l.postedDaysAgo ?? 0) + 'd ago'} · ${esc(l.postedBy)}</span></div>
       </div>
       <div class="card__body">
-        <p class="card__loc">${esc(l.localityName)} · ${l.bhk} BHK</p>
+        <p class="card__loc">${loc}</p>
         <p class="card__title">${esc(l.title)}</p>
+        ${flags ? `<div class="flags">${flags}</div>` : ''}
         ${delta}
-        <div class="card__facts"><span>${l.sqft} sq.ft</span><span>₹${l.rate.toLocaleString('en-IN')}/sq.ft</span><span>Floor ${l.floor}/${l.total_floors}</span><span>${furn}</span></div>
+        <div class="card__facts">${facts.filter(Boolean).map((f) => `<span>${f}</span>`).join('')}</div>
       </div></a>`;
   }
 
@@ -191,6 +222,14 @@
   function initChrome() {
     const page = document.body.dataset.page;
     $$('.nav__links a').forEach((a) => a.classList.toggle('is-active', a.dataset.nav === page));
+    const drop = $('.nav__drop');
+    if (drop) {
+      const btn = drop.querySelector('.nav__dropbtn');
+      if (drop.querySelector('a.is-active')) btn.classList.add('is-active');
+      btn.addEventListener('click', (e) => { e.stopPropagation(); const open = drop.classList.toggle('is-open'); btn.setAttribute('aria-expanded', open); });
+      document.addEventListener('click', (e) => { if (!drop.contains(e.target)) { drop.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); } });
+    }
+    auth.ready.then(renderNavAuth);
 
     const menu = $('#menuBtn'), links = $('#navLinks');
     menu.addEventListener('click', () => {
@@ -228,7 +267,172 @@
     }).catch(() => {});
   }
 
+  // ------------------------------------------------------------------ auth (Firebase or developer login)
+  const loadScript = (src) => new Promise((ok, fail) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = fail; document.head.appendChild(t); });
+  const FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  const auth = { mode: 'none', user: null, fb: null };
+  const devToken = { get() { try { return localStorage.getItem('rmd-dev-token'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('rmd-dev-token', v) : localStorage.removeItem('rmd-dev-token'); } catch { /* ignore */ } } };
+  auth.ready = (async () => {
+    try {
+      const cfg = await (await fetch('/api/config')).json();
+      auth.mode = cfg.auth;
+      if (cfg.auth === 'firebase') {
+        await loadScript(FB_SDK + 'firebase-app-compat.js');
+        await loadScript(FB_SDK + 'firebase-auth-compat.js');
+        window.firebase.initializeApp(cfg.firebase);
+        auth.fb = window.firebase.auth();
+        await new Promise((r) => { const un = auth.fb.onAuthStateChanged(() => { un(); r(); }); });
+        tokenProvider = async () => (auth.fb.currentUser ? auth.fb.currentUser.getIdToken() : null);
+      } else if (cfg.auth === 'dev') {
+        tokenProvider = async () => devToken.get();
+      }
+      if (await tokenProvider()) {
+        try { auth.user = await api('/api/me'); } catch { auth.user = null; devToken.set(null); }
+      }
+      if (auth.user) {
+        api('/api/me/shortlist').then((r) => { r.ids.forEach((id) => shortlist.add(id)); $$('[data-heart]').forEach((h) => h.classList.toggle('is-on', shortlist.has(h.dataset.heart))); }).catch(() => {});
+      }
+    } catch (e) { console.warn('auth init failed', e); }
+    return auth.user;
+  })();
+  auth.signOut = async () => { if (auth.fb) await auth.fb.signOut(); devToken.set(null); location.href = '/'; };
+  auth.devLogin = async (email, name) => { const r = await api('/api/auth/dev', { email, name }); devToken.set(r.token); return r.user; };
+  auth.loginUrl = () => '/login?next=' + encodeURIComponent(location.pathname + location.search);
+  auth.require = async (msg) => {
+    await auth.ready;
+    if (!auth.user) { if (msg) toast(msg); setTimeout(() => { location.href = auth.loginUrl(); }, msg ? 900 : 0); throw new Error('login required'); }
+    return auth.user;
+  };
+
+  // ------------------------------------------------------------------ nav: account menu + notifications bell
+  let lastNotif = null;
+  function renderNavAuth() {
+    const el = $('#navAuth');
+    if (!el) return;
+    if (!auth.user) { el.innerHTML = `<a class="nav__signin" href="${esc(auth.loginUrl())}">Sign in</a>`; return; }
+    const u = auth.user;
+    el.innerHTML = `<div class="bell"><button type="button" class="bell__btn" aria-label="Notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="bell__count" hidden></b></button>
+        <div class="bell__panel" hidden><div class="bell__head"><span class="eyebrow">Notifications</span><button type="button" class="link-btn" data-readall>Mark all read</button></div><div class="bell__list"></div><a class="bell__all" href="/account?tab=notifications">All notifications →</a></div></div>
+      <div class="acct"><button type="button" class="acct__btn" aria-label="Account">${esc((u.name || u.email || '?')[0].toUpperCase())}</button>
+        <div class="acct__menu" hidden><p class="acct__who"><b>${esc(u.name || 'You')}</b><small>${esc(u.email || '')} · ${u.role === 'owner' ? 'Owner' : 'Rent finder'}</small></p>
+          <a href="/account">My account</a><a href="/account?tab=alerts">My alerts</a><a href="/account?tab=shortlist">Shortlist</a>
+          ${u.role === 'owner' ? '<a href="/owner">Owner CRM</a><a href="/post">Post property</a>' : '<a href="/account?tab=profile">Become an owner</a>'}
+          <button type="button" data-signout>Sign out</button></div></div>`;
+    const bell = $('.bell', el), panel = $('.bell__panel', el), acct = $('.acct__menu', el);
+    $('.bell__btn', el).addEventListener('click', async (e) => {
+      e.stopPropagation(); acct.hidden = true; panel.hidden = !panel.hidden;
+      if (!panel.hidden) {
+        const r = await api('/api/me/notifications?pageSize=6');
+        $('.bell__list', el).innerHTML = r.results.length ? r.results.map((n) => `<a class="notif ${n.read ? '' : 'is-unread'}" href="${esc(n.link || '/account?tab=notifications')}"><b>${esc(n.title)}</b><span>${esc(n.body || '').replace(/\n/g, '<br>')}</span><small>${esc(ago(n.createdAt))}</small></a>`).join('') : '<p class="fine" style="padding:14px">No notifications yet. Save a search with “Alert me” to get matches here.</p>';
+      }
+    });
+    $('[data-readall]', el).addEventListener('click', async () => { await api('/api/me/notifications/read', {}); pollNotifs(); $$('.notif', el).forEach((n) => n.classList.remove('is-unread')); });
+    $('.acct__btn', el).addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = true; acct.hidden = !acct.hidden; });
+    $('[data-signout]', el).addEventListener('click', auth.signOut);
+    document.addEventListener('click', (e) => { if (!bell.contains(e.target)) panel.hidden = true; if (!$('.acct', el).contains(e.target)) acct.hidden = true; });
+    pollNotifs();
+    setInterval(pollNotifs, 45000);
+  }
+  async function pollNotifs() {
+    try {
+      const r = await api('/api/me/notifications/unread');
+      const c = $('.bell__count');
+      if (c) { c.hidden = !r.unread; c.textContent = r.unread > 9 ? '9+' : r.unread; }
+      if (r.latest && lastNotif && r.latest.id !== lastNotif && 'Notification' in window && Notification.permission === 'granted') {
+        const n = new Notification(r.latest.title, { body: r.latest.body || '', tag: r.latest.id });
+        n.onclick = () => { window.focus(); location.href = r.latest.link || '/account?tab=notifications'; };
+      }
+      lastNotif = r.latest ? r.latest.id : lastNotif || 'none';
+    } catch { /* signed out or offline */ }
+  }
+  function ago(iso) {
+    const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+  }
+
+  // Shortlist hearts (event delegation: works on every page).
+  document.addEventListener('click', async (e) => {
+    const h = e.target.closest('[data-heart]');
+    if (!h) return;
+    e.preventDefault(); e.stopPropagation();
+    try { await auth.require('Sign in to shortlist homes.'); } catch { return; }
+    const id = h.dataset.heart, on = !shortlist.has(id);
+    on ? shortlist.add(id) : shortlist.delete(id);
+    $$(`[data-heart="${CSS.escape(id)}"]`).forEach((x) => x.classList.toggle('is-on', on));
+    await api('/api/me/shortlist/' + encodeURIComponent(id), null, on ? 'PUT' : 'DELETE').catch(() => toast('Could not update shortlist'));
+    toast(on ? 'Added to your shortlist' : 'Removed from shortlist');
+  });
+
+  // "Alert me" for the current search.
+  async function alertMe(criteria) {
+    try { await auth.require('Sign in to save alerts. We’ll notify you when matching homes appear.'); } catch { return; }
+    try {
+      const a = await api('/api/me/alerts', { criteria });
+      toast(`Alert saved: “${a.name}”. ${a.matchingNow} match right now; we’ll notify you about new ones and price drops.`);
+    } catch (e) { toast(e.message); }
+  }
+
+  // Recently viewed (per browser).
+  const recent = {
+    get() { try { return JSON.parse(localStorage.getItem('rmd-recent') || '[]'); } catch { return []; } },
+    push(id) { try { localStorage.setItem('rmd-recent', JSON.stringify([id, ...recent.get().filter((x) => x !== id)].slice(0, 24))); } catch { /* ignore */ } },
+  };
+
+  // ------------------------------------------------------------------ generic search page (PG, commercial)
+  // fields: [{ key, el, type: 'select'|'seg'|'multi'|'toggle', def }]
+  function searchPage({ category, path, fields, perPageDefault = '12', extraQuery = {}, onLoaded }) {
+    const ctl = {};
+    for (const f of fields) {
+      const el = $(f.el);
+      if (f.type === 'seg') { const sg = seg(el, f.def, () => change()); ctl[f.key] = { get: sg.get, set: (v) => sg.set(v || f.def) }; }
+      else if (f.type === 'multi') {
+        el.addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { b.classList.toggle('is-on'); change(); } });
+        ctl[f.key] = { get: () => $$('button.is-on', el).map((b) => b.dataset.v).join(','), set: (v) => { const on = String(v || '').split(','); $$('button[data-v]', el).forEach((b) => b.classList.toggle('is-on', on.includes(b.dataset.v))); } };
+      } else if (f.type === 'toggle') { el.addEventListener('change', () => change()); ctl[f.key] = { get: () => (el.checked ? 'true' : ''), set: (v) => { el.checked = v === 'true'; } }; }
+      else { el.addEventListener('change', () => change()); ctl[f.key] = { get: () => el.value, set: (v) => { el.value = v || f.def || ''; if (el.value !== String(v || f.def || '')) el.value = f.def || ''; } }; }
+    }
+    const readUrl = () => {
+      const q = new URLSearchParams(location.search);
+      const st = { page: Math.max(Number(q.get('page')) || 1, 1), pageSize: ['12', '24', '48'].includes(q.get('pageSize')) ? q.get('pageSize') : perPageDefault };
+      fields.forEach((f) => { st[f.key] = q.get(f.key) ?? f.def ?? ''; });
+      return st;
+    };
+    const urlFor = (st) => {
+      const q = new URLSearchParams();
+      Object.entries(st).forEach(([k, v]) => { const f = fields.find((x) => x.key === k); if (v !== '' && v != null && !(f && String(f.def ?? '') === String(v)) && !(k === 'page' && v === 1) && !(k === 'pageSize' && v === perPageDefault)) q.set(k, v); });
+      return path + (q.toString() ? '?' + q : '');
+    };
+    let state = readUrl();
+    const sync = () => { fields.forEach((f) => ctl[f.key].set(state[f.key])); const pp = $('#fPerPage'); if (pp) pp.value = state.pageSize; };
+    function change() { fields.forEach((f) => { state[f.key] = ctl[f.key].get(); }); state.page = 1; load({ push: true }); }
+    const pp = $('#fPerPage'); if (pp) pp.addEventListener('change', () => { state.pageSize = pp.value; state.page = 1; load({ push: true }); });
+    async function load({ push = false, scroll = false } = {}) {
+      if (push) history.pushState(null, '', urlFor(state));
+      const grid = $('#grid');
+      grid.innerHTML = '<div class="skeleton"></div>'.repeat(6);
+      const q = new URLSearchParams({ category, ...extraQuery });
+      Object.entries(state).forEach(([k, v]) => { if (v !== '' && v != null) q.set(k, v); });
+      try {
+        const d = await api('/api/listings?' + q);
+        const totalPages = Math.max(Math.ceil(d.total / d.pageSize), 1);
+        grid.innerHTML = d.total ? d.results.map(cardHTML).join('') : '<p class="empty">Nothing matches yet. Loosen a filter, or tap “Alert me” and we’ll tell you when something does.</p>';
+        const from = (d.page - 1) * d.pageSize + 1, to = Math.min(d.page * d.pageSize, d.total);
+        $('#resultsMeta').innerHTML = `<b>${d.total}</b> ${category === 'pg' ? 'PGs & hostels' : 'spaces'}${d.total ? ` · showing ${from}–${to}` : ''}${d.median ? ` · median ${esc(category === 'pg' ? inr(d.median) + '/bed' : money(d.median, state.mode || 'rent'))}` : ''} · ${d.source === 'magicbricks' ? 'live from MagicBricks + owners' : 'owner & sample listings'}`;
+        pager($('#pager'), { page: d.page, totalPages, total: d.total, label: 'results', href: (n) => urlFor({ ...state, page: n }),
+          onPage: (n) => { state.page = n; load({ push: true, scroll: true }); } });
+        if (scroll) $('#filters').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        onLoaded && onLoaded(d, state);
+      } catch (e) { grid.innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+    }
+    addEventListener('popstate', () => { state = readUrl(); sync(); load(); });
+    const reset = $('#fReset'); if (reset) reset.addEventListener('click', () => { fields.forEach((f) => { state[f.key] = f.def ?? ''; }); state.page = 1; sync(); load({ push: true }); });
+    const alertBtn = $('#alertBtn'); if (alertBtn) alertBtn.addEventListener('click', () => { const c = { category, ...extraQuery }; fields.forEach((f) => { if (state[f.key] && f.key !== 'sort') c[f.key] = state[f.key]; }); alertMe(c); });
+    sync(); load();
+    return { get state() { return state; }, set(patch) { state = { ...state, ...patch, page: 1 }; sync(); load({ push: true }); } };
+  }
+
   window.RMD = {
+    auth, alertMe, recent, searchPage, ago, CTYPE, GENDER, FOOD,
     $, $$, esc, inr, short, money, perMonth, api, toast, seg,
     TYPICAL_SQFT, BUDGET, MAX_OPTS, sliderToBudget, budgetToSlider, maxOptionFor,
     prefs, savePrefs, homesUrl, updateStickyBar,

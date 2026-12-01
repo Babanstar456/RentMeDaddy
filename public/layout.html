@@ -21,13 +21,27 @@
       <span class="brand__name">RentMe<em>Daddy</em></span>
     </a>
     <nav class="nav__links" id="navLinks">
-      <a href="/explore" data-nav="explore"><i>01</i>Explore</a>
-      <a href="/match" data-nav="match"><i>02</i>Budget match</a>
-      <a href="/homes" data-nav="homes"><i>03</i>Homes</a>
-      <a href="/fair-price" data-nav="fair"><i>04</i>Fair price</a>
-      <a href="/rent-vs-buy" data-nav="yield"><i>05</i>Rent vs buy</a>
+      <a href="/homes" data-nav="homes">Rent / Buy</a>
+      <a href="/pg" data-nav="pg">PG &amp; Hostels</a>
+      <a href="/commercial" data-nav="commercial">Commercial</a>
+      <div class="nav__drop">
+        <button type="button" class="nav__dropbtn" aria-expanded="false">AI tools <span aria-hidden="true">▾</span></button>
+        <div class="nav__menu">
+          <a href="/match" data-nav="match"><i>01</i>Budget match<small>Neighbourhoods ranked for your budget</small></a>
+          <a href="/fair-price" data-nav="fair"><i>02</i>Fair-price check<small>Is this rent or price fair?</small></a>
+          <a href="/explore" data-nav="explore"><i>03</i>Explore prices<small>Spectrum &amp; Mappls map</small></a>
+          <a href="/localities" data-nav="localities"><i>04</i>Localities &amp; reviews<small>Ratings with AI summaries</small></a>
+          <a href="/rent-vs-buy" data-nav="yield"><i>05</i>Rent vs buy<small>Yield by locality</small></a>
+          <a href="/tools" data-nav="tools"><i>06</i>EMI &amp; converters<small>EMI, loan eligibility, katha</small></a>
+        </div>
+      </div>
+      <a href="/post" class="nav__mobile-only">Post property</a>
+      <a href="/owner" class="nav__mobile-only">Owner CRM</a>
+      <a href="/account" class="nav__mobile-only">My account</a>
     </nav>
+    <a class="nav__post" href="/post">Post property <b>Free</b></a>
     <span class="nav__live" id="navLive" hidden><b></b><span>Live</span></span>
+    <div class="nav__auth" id="navAuth"></div>
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks"><span>Menu</span></button>
   </header>
 
@@ -42,14 +56,24 @@
         <p class="footer__line">Your budget.<br /><em>Your Kolkata.</em></p>
         <p class="footer__bn"><span class="bn">আবার দেখা হবে</span> · See you again.</p>
       </div>
-      <nav class="footer__nav" aria-label="Footer">
-        <a href="/explore">Explore prices ↗</a>
-        <a href="/match">Budget match ↗</a>
-        <a href="/homes">Browse homes ↗</a>
-        <a href="/fair-price">Fair-price check ↗</a>
-        <a href="/rent-vs-buy">Rent vs buy ↗</a>
-        <a href="/api/health" target="_blank" rel="noopener">System status ↗</a>
-      </nav>
+      <div class="footer__cols">
+        <nav aria-label="Find">
+          <p class="eyebrow">Find</p>
+          <a href="/homes">Flats to rent</a><a href="/homes?mode=buy">Flats to buy</a>
+          <a href="/pg">PG &amp; hostels</a><a href="/pg?for=students">Student hostels</a>
+          <a href="/commercial">Offices &amp; shops</a><a href="/commercial?ctype=coworking">Co-working</a>
+        </nav>
+        <nav aria-label="AI tools">
+          <p class="eyebrow">AI tools</p>
+          <a href="/match">Budget match</a><a href="/fair-price">Fair-price check</a><a href="/explore">Price map</a>
+          <a href="/localities">Locality reviews</a><a href="/rent-vs-buy">Rent vs buy</a><a href="/tools">EMI &amp; converters</a>
+        </nav>
+        <nav aria-label="Owners">
+          <p class="eyebrow">Owners</p>
+          <a href="/post">Post property free</a><a href="/owner">Owner CRM</a><a href="/account">My account</a>
+          <a href="/api/health" target="_blank" rel="noopener">System status ↗</a>
+        </nav>
+      </div>
     </div>
     <p class="footer__mega" aria-hidden="true">RentMeDaddy</p>
     <div class="footer__bottom">

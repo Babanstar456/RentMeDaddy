@@ -1,0 +1,53 @@
+    <section class="page-hero s-wine">
+      <p class="eyebrow"><b>PG</b> · Hostels &amp; co-living</p>
+      <h1 class="title title--xl">A bed near campus. <em>Priced fairly.</em></h1>
+      <p class="lede">Boys, girls and co-living PGs around Kolkata's colleges and IT hubs. Every bed price is checked against our AI model, and you can book a bed, schedule a visit or request a callback in one tap.</p>
+      <form class="ask ask--inline" id="askForm" autocomplete="off">
+        <div class="ask__row">
+          <input id="askInput" type="text" maxlength="300" placeholder="girls PG near Jadavpur University with food under 8k" aria-label="Describe the PG you want" />
+          <button class="btn btn--crimson" type="submit">Ask AI <span>→</span></button>
+        </div>
+        <p class="ask__understood" id="askUnderstood"></p>
+      </form>
+    </section>
+
+    <section class="section s-bone section--tight">
+      <form class="filters filters--stack" id="filters" onsubmit="return false">
+        <div class="filters__row">
+          <div class="seg" id="fGender"><button type="button" data-v="">Anyone</button><button type="button" data-v="boys">Boys</button><button type="button" data-v="girls">Girls</button><button type="button" data-v="coed">Co-ed</button></div>
+          <div class="chips" id="fOcc" aria-label="Sharing"><button type="button" data-v="single">Single</button><button type="button" data-v="double">Double</button><button type="button" data-v="triple">Triple</button><button type="button" data-v="four">4+ sharing</button></div>
+        </div>
+        <div class="filters__row">
+          <select id="fCollege" aria-label="Near college"><option value="">Near any college</option></select>
+          <select id="fLocality" aria-label="Locality"><option value="">All localities</option></select>
+          <select id="fMax" aria-label="Budget per bed"><option value="">Any budget / bed</option><option value="4000">Up to ₹4,000</option><option value="6000">Up to ₹6,000</option><option value="8000">Up to ₹8,000</option><option value="10000">Up to ₹10,000</option><option value="12000">Up to ₹12,000</option><option value="15000">Up to ₹15,000</option><option value="20000">Up to ₹20,000</option></select>
+          <select id="fFood" aria-label="Food"><option value="">Food: any</option><option value="veg">Veg meals</option><option value="nonveg">Non-veg meals</option><option value="none">Without food</option></select>
+          <select id="fFor" aria-label="Suitable for"><option value="">Students &amp; professionals</option><option value="students">Students</option><option value="professionals">Working professionals</option></select>
+          <select id="fSort" aria-label="Sort"><option value="deal">Best value (AI)</option><option value="nearest">Nearest to campus</option><option value="price_asc">Price: low → high</option><option value="price_desc">Price: high → low</option><option value="rating">Top rated</option><option value="newest">Newest</option></select>
+        </div>
+        <div class="filters__row">
+          <div class="chips" id="fAmen" aria-label="Amenities"><button type="button" data-v="wifi">Wi-Fi</button><button type="button" data-v="laundry">Laundry</button><button type="button" data-v="housekeeping">Housekeeping</button><button type="button" data-v="power_backup">Power backup</button><button type="button" data-v="cctv">CCTV</button><button type="button" data-v="gym">Gym</button></div>
+          <label class="switch"><input type="checkbox" id="fAc" /><span>AC</span></label>
+          <label class="switch"><input type="checkbox" id="fBath" /><span>Attached bath</span></label>
+          <label class="switch"><input type="checkbox" id="fVerified" /><span>Verified</span></label>
+          <button type="button" class="link-btn" id="fReset">Reset</button>
+        </div>
+      </form>
+      <div class="results-bar">
+        <p class="results-meta" id="resultsMeta"></p>
+        <div class="results-actions">
+          <button type="button" class="btn btn--ghost btn--sm" id="alertBtn">🔔 Alert me</button>
+          <label class="per-page"><span class="label">Per page</span><select id="fPerPage"><option>12</option><option>24</option><option>48</option></select></label>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <nav class="pager" id="pager" aria-label="PG pages"></nav>
+    </section>
+
+    <section class="section s-ink owners-cta">
+      <div class="section__head section__head--split">
+        <div><p class="eyebrow">Own a PG or hostel?</p><h2 class="title">Fill beds <em>faster.</em></h2></div>
+        <div><p class="lede">List free. AI suggests a price for each room type and writes your description, and the owner CRM scores every enquiry so you call the serious ones first.</p>
+          <p style="margin-top:22px"><a class="btn btn--crimson" href="/post?category=pg">Post your PG free <span>→</span></a></p></div>
+      </div>
+    </section>

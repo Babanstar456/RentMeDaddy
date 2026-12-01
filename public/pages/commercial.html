@@ -1,0 +1,41 @@
+    <section class="page-hero s-ink">
+      <p class="eyebrow"><b>Commercial</b> · Offices, shops, co-working</p>
+      <h1 class="title title--xl">Space for <em>business.</em></h1>
+      <p class="lede">Offices in Sector V and New Town, shops on Gariahat high street, warehouses on the edges. Live MagicBricks commercial listings plus owner posts, each price-checked by the commercial AI model.</p>
+      <form class="ask ask--inline" id="askForm" autocomplete="off">
+        <div class="ask__row">
+          <input id="askInput" type="text" maxlength="300" placeholder="20 seat coworking in Salt Lake under 1.5 lakh" aria-label="Describe the space you need" />
+          <button class="btn btn--crimson" type="submit">Ask AI <span>→</span></button>
+        </div>
+        <p class="ask__understood" id="askUnderstood"></p>
+      </form>
+    </section>
+
+    <section class="section s-bone section--tight">
+      <form class="filters filters--stack" id="filters" onsubmit="return false">
+        <div class="filters__row">
+          <div class="seg" id="fMode"><button type="button" data-v="rent">Lease</button><button type="button" data-v="buy">Buy</button></div>
+          <div class="chips" id="fType"><button type="button" data-v="office">Office</button><button type="button" data-v="coworking">Co-working</button><button type="button" data-v="shop">Shop</button><button type="button" data-v="showroom">Showroom</button><button type="button" data-v="warehouse">Warehouse / godown</button></div>
+        </div>
+        <div class="filters__row">
+          <select id="fLocality" aria-label="Locality"><option value="">All localities</option></select>
+          <select id="fMax" aria-label="Max price"><option value="">Any budget</option></select>
+          <select id="fSqft" aria-label="Minimum area"><option value="">Any size</option><option value="300">300+ sq.ft</option><option value="800">800+ sq.ft</option><option value="1500">1,500+ sq.ft</option><option value="3000">3,000+ sq.ft</option><option value="6000">6,000+ sq.ft</option></select>
+          <select id="fSeats" aria-label="Seats"><option value="">Any seats</option><option value="5">5+ seats</option><option value="10">10+ seats</option><option value="20">20+ seats</option><option value="50">50+ seats</option></select>
+          <select id="fFurnish" aria-label="Furnishing"><option value="">Any furnishing</option><option value="full">Plug &amp; play</option><option value="semi">Semi-furnished</option><option value="unfurnished">Bare shell</option></select>
+          <select id="fPosted" aria-label="Posted by"><option value="">Posted by anyone</option><option value="owner">Owner</option><option value="agent">Agent</option><option value="builder">Builder</option></select>
+          <select id="fSort" aria-label="Sort"><option value="deal">Best value (AI)</option><option value="price_asc">Price: low → high</option><option value="price_desc">Price: high → low</option><option value="rate_asc">Cheapest per sq.ft</option><option value="size">Largest first</option><option value="newest">Newest</option></select>
+          <label class="switch"><input type="checkbox" id="fVerified" /><span>Verified</span></label>
+          <button type="button" class="link-btn" id="fReset">Reset</button>
+        </div>
+      </form>
+      <div class="results-bar">
+        <p class="results-meta" id="resultsMeta"></p>
+        <div class="results-actions">
+          <button type="button" class="btn btn--ghost btn--sm" id="alertBtn">🔔 Alert me</button>
+          <label class="per-page"><span class="label">Per page</span><select id="fPerPage"><option>12</option><option>24</option><option>48</option></select></label>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <nav class="pager" id="pager" aria-label="Commercial pages"></nav>
+    </section>

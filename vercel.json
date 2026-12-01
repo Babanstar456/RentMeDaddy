@@ -5,9 +5,8 @@
     "api/ai_svc.py": { "maxDuration": 60, "includeFiles": "{ai/*.py,ai/models/compact.npz,data/*.json}" }
   },
   "rewrites": [
-    { "source": "/ai-svc", "destination": "/api/ai_svc" },
-    { "source": "/ai-svc/:path*", "destination": "/api/ai_svc" },
-    { "source": "/((?!css/|js/).*)", "destination": "/api/index" }
+    { "source": "/ai-svc/(.*)", "destination": "/api/ai_svc?__p=/$1" },
+    { "source": "/((?!css/|js/|api/index|api/ai_svc).*)", "destination": "/api/index?__p=/$1" }
   ],
   "crons": [{ "path": "/api/cron/refresh", "schedule": "30 3 * * *" }]
 }
