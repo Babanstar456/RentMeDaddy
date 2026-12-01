@@ -72,7 +72,8 @@ function makeListing(i, mode) {
     price, rate: Math.round(price / sqft),
     postedBy: weighted(['Owner', 'Agent', 'Builder'], mode === 'buy' ? [35, 35, 30] : [55, 45, 0]),
     postedDaysAgo: Math.floor(between(0, 45)),
-    palette: pick(PALETTES), landmark: pick(loc.landmarks), source: 'sample',
+    palette: pick(PALETTES), landmark: pick(loc.landmarks), source: 'sample', category: 'residential',
+    verified: rand() < 0.4,
   };
 }
 
@@ -81,16 +82,29 @@ for (let i = 1; i <= 360; i++) listings.push(makeListing(i, 'rent'));
 for (let i = 1; i <= 300; i++) listings.push(makeListing(i, 'buy'));
 
 const magicbricks = require('./sources/magicbricks');
+const samples = require('./samples');
+const store = require('./store');
 
 // LISTINGS_SOURCE: "auto" (default: live MagicBricks data when available, else sample),
-// "live", "sample", or "both".
-function getListings() {
+// "live", "sample", or "both". Applies per category; PGs are always sample + owner-posted.
+function pickSource(live, sample) {
   const src = (process.env.LISTINGS_SOURCE || 'auto').toLowerCase();
-  const live = magicbricks.getLive();
-  if (src === 'sample') return listings;
-  if (src === 'both') return live.concat(listings);
+  if (src === 'sample') return sample;
+  if (src === 'both') return live.concat(sample);
   if (src === 'live') return live;
-  return live.length ? live : listings;
+  return live.length ? live : sample;
+}
+
+const ownerListings = () => store.find('properties', (p) => p.status === 'active');
+
+function getListings() {
+  const live = magicbricks.getLive();
+  return [
+    ...pickSource(live.filter((l) => l.category !== 'commercial'), listings),
+    ...pickSource(live.filter((l) => l.category === 'commercial'), samples.commercial),
+    ...samples.pgs,
+    ...ownerListings(),
+  ];
 }
 
 module.exports = { getListings, sampleListings: listings, magicbricks };

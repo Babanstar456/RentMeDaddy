@@ -1,6 +1,6 @@
 node_modules/
 ai/.venv/
-ai/models/
+ai/models/*.joblib
 ai/__pycache__/
 data/cache/
 .env
@@ -10,3 +10,5 @@ data/cache/
 *service-account*.json
 rentmedaddy-*.json
 .env.*
+data/db.json
+.vercel

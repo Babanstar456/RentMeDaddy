@@ -126,3 +126,110 @@ def random_property(rng: random.Random, mode: str) -> Dict:
     furnishing = rng.choices(list(FURNISHING), weights=[45, 38, 17] if mode == "buy" else [35, 40, 25])[0]
     return {"bhk": bhk, "sqft": sqft, "floor": floor, "total_floors": total, "age": age,
             "amenities": amen, "furnishing": furnishing}
+
+
+# =====================================================================
+# PG / hostel and commercial simulators
+# =====================================================================
+COLLEGES_PATH = os.path.join(ROOT, "data", "colleges.json")
+PG_AMENITIES = ["wifi", "laundry", "housekeeping", "power_backup", "cctv", "gym", "fridge", "tv"]
+OCCUPANCY = {"single": 1, "double": 2, "triple": 3, "four": 4}
+GENDER = {"boys": 0, "girls": 1, "coed": 2}
+FOOD = {"none": 0, "veg": 1, "nonveg": 2}
+CTYPES = ["office", "coworking", "shop", "showroom", "warehouse"]
+
+
+def load_colleges() -> List[Dict]:
+    with open(COLLEGES_PATH, "r", encoding="utf-8") as fh:
+        return json.load(fh)["colleges"]
+
+
+def nearest_college_km(lat: float, lng: float, colleges: List[Dict]) -> float:
+    return min(haversine_km((lat, lng), (c["lat"], c["lng"])) for c in colleges)
+
+
+def pg_features(p: Dict) -> List[float]:
+    amen = p.get("amenities") or []
+    return [
+        float(OCCUPANCY.get(p.get("occupancy", "double"), 2)),
+        1.0 if p.get("ac") else 0.0,
+        1.0 if p.get("attached_bath") else 0.0,
+        float(FOOD.get(p.get("food", "veg"), 1)),
+        float(GENDER.get(p.get("gender", "coed"), 2)),
+        float(sum(1 for a in PG_AMENITIES if a in amen)),
+        min(float(p.get("college_km", 3.0)), 15.0),
+    ]
+
+
+def true_pg_rate(loc: Dict, p: Dict, rng: Optional[random.Random] = None) -> float:
+    """Monthly rent per bed. Anchored to the locality's residential rent band."""
+    lo, hi = loc["rent"]
+    pos = rng.betavariate(2.2, 2.2) if rng else 0.5
+    rent_sqft = lo * (hi / lo) ** pos
+    bed = 1800 + 120 * rent_sqft  # double sharing, no food, no AC
+    bed *= {1: 1.45, 2: 1.0, 3: 0.82, 4: 0.72}[OCCUPANCY.get(p.get("occupancy", "double"), 2)]
+    if p.get("ac"):
+        bed *= 1.18
+    if p.get("attached_bath"):
+        bed *= 1.10
+    bed *= (1.0, 1.22, 1.28)[FOOD.get(p.get("food", "veg"), 1)]
+    if p.get("gender") == "girls":
+        bed *= 1.05
+    amen = p.get("amenities") or []
+    bed *= 1 + 0.02 * sum(1 for a in PG_AMENITIES if a in amen)
+    if float(p.get("college_km", 3.0)) < 1.5:
+        bed *= 1.08
+    if rng:
+        bed *= math.exp(rng.gauss(0, 0.08))
+    return bed
+
+
+def random_pg(rng: random.Random, loc: Dict, colleges: List[Dict]) -> Dict:
+    amen = [a for a, pr in zip(PG_AMENITIES, [0.9, 0.6, 0.55, 0.6, 0.7, 0.15, 0.4, 0.35]) if rng.random() < pr]
+    lat, lng = loc["lat"] + rng.uniform(-0.01, 0.01), loc["lng"] + rng.uniform(-0.01, 0.01)
+    return {"occupancy": rng.choices(list(OCCUPANCY), weights=[25, 45, 22, 8])[0], "ac": rng.random() < 0.4,
+            "attached_bath": rng.random() < 0.45, "food": rng.choices(list(FOOD), weights=[20, 45, 35])[0],
+            "gender": rng.choices(list(GENDER), weights=[42, 38, 20])[0], "amenities": amen,
+            "college_km": round(nearest_college_km(lat, lng, colleges), 2)}
+
+
+def commercial_features(p: Dict) -> List[float]:
+    ct = p.get("ctype", "office")
+    return [1.0 if ct == c else 0.0 for c in CTYPES] + [
+        math.log(max(float(p.get("sqft", 1000)), 80)),
+        float(FURNISHING.get(p.get("furnishing", "unfurnished"), 0)),
+        float(p.get("floor", 1)),
+        float(p.get("age", 8)),
+        1.0 if p.get("parking") else 0.0,
+    ]
+
+
+COMM_MULT = {"rent": {"office": 1.3, "coworking": 2.2, "shop": 2.0, "showroom": 1.7, "warehouse": 0.5},
+             "buy": {"office": 1.15, "coworking": 1.2, "shop": 1.7, "showroom": 1.5, "warehouse": 0.45}}
+
+
+def true_commercial_rate(loc: Dict, p: Dict, mode: str, rng: Optional[random.Random] = None) -> float:
+    lo, hi = loc[mode]
+    pos = rng.betavariate(2.2, 2.2) if rng else 0.5
+    rate = lo * (hi / lo) ** pos
+    ct = p.get("ctype", "office")
+    rate *= COMM_MULT[mode][ct]
+    rate *= (float(p.get("sqft", 1000)) / 1000.0) ** -0.06
+    rate *= (1.0, 1.08, 1.16)[FURNISHING.get(p.get("furnishing", "unfurnished"), 0)]
+    floor = int(p.get("floor", 1))
+    if ct in ("shop", "showroom"):
+        rate *= 1.2 if floor == 0 else 0.75
+    rate *= 1 - min(float(p.get("age", 8)) * (0.008 if mode == "rent" else 0.012), 0.3)
+    if p.get("parking"):
+        rate *= 1.04
+    if rng:
+        rate *= math.exp(rng.gauss(0, 0.09))
+    return rate
+
+
+def random_commercial(rng: random.Random, mode: str) -> Dict:
+    ct = rng.choices(CTYPES, weights=[40, 12 if mode == "rent" else 2, 25, 10, 13])[0]
+    base = {"office": 1500, "coworking": 1200, "shop": 350, "showroom": 1800, "warehouse": 6000}[ct]
+    return {"ctype": ct, "sqft": int(base * rng.uniform(0.4, 2.2)), "floor": 0 if ct in ("shop", "showroom", "warehouse") and rng.random() < 0.7 else rng.randint(1, 15),
+            "age": round(rng.uniform(0, 25), 1), "parking": rng.random() < 0.5,
+            "furnishing": rng.choices(list(FURNISHING), weights=[45, 35, 20] if ct != "coworking" else [0, 10, 90])[0]}

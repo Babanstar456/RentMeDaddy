@@ -184,8 +184,77 @@ def parse(query: str) -> Dict:
         if hits:
             out["priorities"][key] = min(1.0, 0.6 + 0.2 * hits)
 
+    _category(text, out)
     out["understood"] = _summary(out) + out["understood"]
     return out
+
+
+COLLEGE_ALIASES = {
+    "ju": ["jadavpur university", "ju campus"], "presidency": ["presidency"], "cu": ["calcutta university", "college street"],
+    "xaviers": ["xavier", "xaviers", "sxc"], "loreto": ["loreto"], "asutosh": ["asutosh"], "sskm": ["sskm", "pg hospital", "ipgmer"],
+    "iim": ["iim", "iimc"], "iem": ["iem"], "techno": ["techno india", "techno main"], "heritage": ["heritage"],
+    "amity": ["amity"], "snu": ["sister nivedita", "snu"], "nsec": ["nsec", "netaji subhash engineering"],
+    "behala-college": ["behala college"], "motijheel": ["motijheel"], "iiest": ["iiest", "besu", "shibpur"],
+    "wbsu": ["wbsu", "state university"], "adamas": ["adamas"], "brainware": ["brainware"],
+}
+CTYPE_WORDS = {"coworking": ["coworking", "co-working", "cowork", "shared office", "seats", "seat"],
+               "office": ["office", "it park", "commercial space"], "showroom": ["showroom"],
+               "shop": ["shop", "retail", "store", "outlet"], "warehouse": ["warehouse", "godown", "storage"]}
+
+
+def _category(text: str, out: Dict) -> None:
+    """Detect PG/hostel and commercial intent and their specific filters."""
+    out.update({"category": "residential", "gender": None, "occupancy": None, "food": None, "for": None,
+                "ctype": None, "college": None, "seats": None, "ac": None, "attached_bath": None})
+    if re.search(r"\b(pg|p\.g\.|paying guest|hostel|co-?living|mess|bed|sharing)\b", text):
+        out["category"] = "pg"
+        out["mode"] = "rent"
+        if re.search(r"\b(girls?|ladies|women|female)\b", text):
+            out["gender"] = "girls"
+        elif re.search(r"\b(boys?|gents|men|male)\b", text):
+            out["gender"] = "boys"
+        elif re.search(r"\b(co-?ed|unisex|co-?living|mixed)\b", text):
+            out["gender"] = "coed"
+        for occ, pat in (("single", r"single|private room|1 sharing"), ("double", r"double|twin|2 sharing"),
+                         ("triple", r"triple|3 sharing"), ("four", r"four|4 sharing|dorm")):
+            if re.search(r"\b(" + pat + r")\b", text):
+                out["occupancy"] = occ
+                break
+        if re.search(r"non[- ]?veg", text):
+            out["food"] = "nonveg"
+        elif re.search(r"\b(veg|food|meals?|mess|tiffin)\b", text):
+            out["food"] = "veg"
+        elif re.search(r"without food|no food|self cook", text):
+            out["food"] = "none"
+        if re.search(r"\b(students?|college|university)\b", text):
+            out["for"] = "students"
+        elif re.search(r"\b(working|professionals?|office goers?|employees?)\b", text):
+            out["for"] = "professionals"
+        if re.search(r"\b(ac|a\.c\.|air ?condition(ed|er)?)\b", text):
+            out["ac"] = True
+        if re.search(r"attached (bath|washroom|toilet)", text):
+            out["attached_bath"] = True
+        for cid, names in COLLEGE_ALIASES.items():
+            if any(_has(text, n) for n in names):
+                out["college"] = cid
+                break
+        if not re.search(r"\b(nightlife|pubs?|bars?|party|cafes?)\b", text):
+            out["priorities"].pop("nightlife", None)  # "with food" is about meals, not nightlife
+        # BHK / sqft don't apply to beds.
+        out["bhk"], out["sqft"] = None, None
+        return
+    for ct, words in CTYPE_WORDS.items():
+        if any(_has(text, w) for w in words):
+            out["category"] = "commercial"
+            out["ctype"] = ct
+            m = re.search(r"(\d{1,4})\s*(seats?|seater|desks?)", text)
+            if m:
+                out["seats"] = int(m.group(1))
+                out["ctype"] = "coworking"
+            if out["mode"] is None:
+                out["mode"] = "rent"
+            out["bhk"] = None
+            return
 
 
 def _fmt_money(v: float) -> str:
@@ -215,6 +284,17 @@ def _summary(p: Dict) -> List[str]:
         s.append(p["zone"] + " Kolkata")
     if p["furnishing"]:
         s.append({"semi": "semi-furnished", "full": "fully furnished", "unfurnished": "unfurnished"}[p["furnishing"]])
+    if p.get("category") == "pg":
+        s.insert(0, "PG / hostel")
+        s += [x for x in [p.get("gender") and p["gender"] + " only" if p.get("gender") != "coed" else p.get("gender") and "co-ed",
+                          p.get("occupancy") and p["occupancy"] + " sharing",
+                          p.get("food") and {"veg": "with food", "nonveg": "non-veg food", "none": "without food"}[p["food"]],
+                          p.get("for") and "for " + p["for"], p.get("ac") and "AC",
+                          p.get("college") and "near " + p["college"].upper()] if x]
+    elif p.get("category") == "commercial":
+        s.insert(0, "commercial · " + (p.get("ctype") or "space"))
+        if p.get("seats"):
+            s.append("{} seats".format(p["seats"]))
     s += ["with " + a.replace("_", " ") for a in p["amenities"]]
     s += ["cares about " + k.replace("_", " ") for k in p["priorities"]]
     return s

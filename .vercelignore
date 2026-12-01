@@ -1,0 +1,7 @@
+ai/.venv
+ai/__pycache__
+ai/models/*.joblib
+data/cache
+data/db.json
+node_modules
+.env

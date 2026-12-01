@@ -12,43 +12,60 @@ import random
 import time
 from typing import Dict, List
 
-import joblib
 import numpy as np
-from sklearn.ensemble import GradientBoostingRegressor
 
-from market import (data_fingerprint, load_localities, locality_features,
-                    property_features, random_property, true_rate)
+import compact
+
+from market import (COLLEGES_PATH, commercial_features, data_fingerprint, load_colleges, load_localities,
+                    locality_features, pg_features, property_features, random_commercial, random_pg,
+                    random_property, true_commercial_rate, true_pg_rate, true_rate)
 
 MODEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models")
 QUANTILES = (0.1, 0.5, 0.9)
 SAMPLES_PER_MODE = 9000
+# Model groups: residential rent/buy, PG beds, commercial rent/buy.
+GROUPS = (("rent", 7), ("buy", 11), ("pg", 13), ("comm_rent", 17), ("comm_buy", 19))
 
 
 class PriceModel:
     def __init__(self):
         self.localities = {l["id"]: l for l in load_localities()}
+        self.colleges = load_colleges()
         self.models = {}
         self.metrics = {}
         self._load_or_train()
 
     # ------------------------------------------------------------ training
     def _row(self, loc: Dict, prop: Dict, mode: str) -> List[float]:
+        if mode == "pg":
+            return locality_features(loc, "rent") + pg_features(prop)
+        if mode.startswith("comm_"):
+            return locality_features(loc, mode[5:]) + commercial_features(prop)
         return locality_features(loc, mode) + property_features(prop)
 
     def _dataset(self, mode: str, seed: int):
         rng = random.Random(seed)
         locs = list(self.localities.values())
         X, y = [], []
-        for _ in range(SAMPLES_PER_MODE):
+        for _ in range(SAMPLES_PER_MODE if mode in ("rent", "buy") else 6000):
             loc = rng.choice(locs)
-            prop = random_property(rng, mode)
+            if mode == "pg":
+                prop = random_pg(rng, loc, self.colleges)
+                target = true_pg_rate(loc, prop, rng)
+            elif mode.startswith("comm_"):
+                prop = random_commercial(rng, mode[5:])
+                target = true_commercial_rate(loc, prop, mode[5:], rng)
+            else:
+                prop = random_property(rng, mode)
+                target = true_rate(loc, prop, mode, rng)
             X.append(self._row(loc, prop, mode))
-            y.append(math.log(true_rate(loc, prop, mode, rng)))
+            y.append(math.log(target))
         return np.array(X), np.array(y)
 
     def _train(self):
+        from sklearn.ensemble import GradientBoostingRegressor  # training only; serving can run on numpy alone
         t0 = time.time()
-        for mode, seed in (("rent", 7), ("buy", 11)):
+        for mode, seed in GROUPS:
             X, y = self._dataset(mode, seed)
             split = int(len(X) * 0.85)
             for q in QUANTILES:
@@ -67,20 +84,29 @@ class PriceModel:
         self.metrics["trained_seconds"] = round(time.time() - t0, 1)
 
     def _load_or_train(self):
-        fp = data_fingerprint()
-        path = os.path.join(MODEL_DIR, "price_models.joblib")
-        if os.path.exists(path):
-            blob = joblib.load(path)
-            if blob.get("fingerprint") == fp:
-                self.models, self.metrics = blob["models"], blob["metrics"]
+        """Prefer the compact numpy export (works without scikit-learn, e.g. on Vercel);
+        retrain with scikit-learn when the data has changed."""
+        fp = data_fingerprint() + "-v2"
+        if os.path.exists(compact.COMPACT_PATH):
+            models, cfp, metrics = compact.load()
+            if cfp == fp:
+                self.models, self.metrics = models, metrics
                 return
+        try:
+            import sklearn  # noqa: F401
+        except ImportError:
+            if os.path.exists(compact.COMPACT_PATH):  # stale but usable: serve it rather than fail
+                self.models, _, self.metrics = compact.load()
+                self.metrics["stale"] = True
+                return
+            raise
         self._train()
-        os.makedirs(MODEL_DIR, exist_ok=True)
-        joblib.dump({"fingerprint": fp, "models": self.models, "metrics": self.metrics}, path)
+        compact.export(self.models, fp, self.metrics)
+        self.models, _, self.metrics = compact.load()  # serve from the same code path everywhere
 
     # ------------------------------------------------------------ inference
     def rates(self, locality_id: str, prop: Dict, mode: str) -> Dict[str, float]:
-        """Return P10/P50/P90 price per sq.ft for one property."""
+        """Return P10/P50/P90 price per sq.ft (per bed for mode="pg") for one property."""
         return self.rates_batch([(locality_id, prop)], mode)[0]
 
     def rates_batch(self, items, mode: str) -> List[Dict[str, float]]:

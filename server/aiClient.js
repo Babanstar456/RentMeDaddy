@@ -1,5 +1,11 @@
 // Thin client for the Python AI service.
-const AI_URL = process.env.AI_URL || 'http://127.0.0.1:8000';
+// Local: the Python service on :8000 (started by server/index.js).
+// Vercel: the Python function in this same project, mounted at /ai-svc.
+const vercelHost = process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
+const AI_URL = process.env.AI_URL || (process.env.VERCEL && vercelHost ? `https://${vercelHost}/ai-svc` : 'http://127.0.0.1:8000');
+// Lets the Node function call the Python function through Vercel Deployment Protection.
+const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
 class AiUnavailable extends Error {}
 
@@ -9,7 +15,7 @@ async function call(path, body, timeoutMs = 10000) {
   try {
     const res = await fetch(AI_URL + path, {
       method: body ? 'POST' : 'GET',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(BYPASS ? { 'x-vercel-protection-bypass': BYPASS } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
     });

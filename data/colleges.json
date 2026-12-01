@@ -1,0 +1,25 @@
+{
+  "_meta": { "note": "Colleges and universities used for PG/hostel proximity. Coordinates are approximate campus centroids." },
+  "colleges": [
+    { "id": "ju", "name": "Jadavpur University", "locality": "jadavpur", "lat": 22.4986, "lng": 88.3712 },
+    { "id": "presidency", "name": "Presidency University", "locality": "chowringhee", "lat": 22.5762, "lng": 88.3633 },
+    { "id": "cu", "name": "University of Calcutta", "locality": "chowringhee", "lat": 22.5754, "lng": 88.3630 },
+    { "id": "xaviers", "name": "St. Xavier's College", "locality": "park-street", "lat": 22.5470, "lng": 88.3530 },
+    { "id": "loreto", "name": "Loreto College", "locality": "park-street", "lat": 22.5507, "lng": 88.3519 },
+    { "id": "asutosh", "name": "Asutosh College", "locality": "bhawanipore", "lat": 22.5263, "lng": 88.3466 },
+    { "id": "sskm", "name": "IPGMER & SSKM Hospital", "locality": "bhawanipore", "lat": 22.5393, "lng": 88.3438 },
+    { "id": "iim", "name": "IIM Calcutta", "locality": "joka", "lat": 22.4466, "lng": 88.3036 },
+    { "id": "iem", "name": "IEM Kolkata (Sector V)", "locality": "salt-lake", "lat": 22.5697, "lng": 88.4325 },
+    { "id": "techno", "name": "Techno India University", "locality": "salt-lake", "lat": 22.5760, "lng": 88.4280 },
+    { "id": "heritage", "name": "Heritage Institute of Technology", "locality": "em-bypass", "lat": 22.5162, "lng": 88.4183 },
+    { "id": "amity", "name": "Amity University Kolkata", "locality": "new-town", "lat": 22.6130, "lng": 88.4680 },
+    { "id": "snu", "name": "Sister Nivedita University", "locality": "new-town", "lat": 22.5850, "lng": 88.4900 },
+    { "id": "nsec", "name": "Netaji Subhash Engineering College", "locality": "garia", "lat": 22.4700, "lng": 88.4000 },
+    { "id": "behala-college", "name": "Behala College", "locality": "behala", "lat": 22.4975, "lng": 88.3100 },
+    { "id": "motijheel", "name": "Dum Dum Motijheel College", "locality": "dum-dum", "lat": 22.6280, "lng": 88.4060 },
+    { "id": "iiest", "name": "IIEST Shibpur", "locality": "howrah", "lat": 22.5559, "lng": 88.3070 },
+    { "id": "wbsu", "name": "West Bengal State University", "locality": "barasat", "lat": 22.7270, "lng": 88.5000 },
+    { "id": "adamas", "name": "Adamas University", "locality": "madhyamgram", "lat": 22.7420, "lng": 88.4560 },
+    { "id": "brainware", "name": "Brainware University", "locality": "barasat", "lat": 22.7270, "lng": 88.4840 }
+  ]
+}

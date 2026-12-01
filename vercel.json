@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.js": { "maxDuration": 60, "includeFiles": "{public/**,data/*.json}" },
+    "api/ai_svc.py": { "maxDuration": 60, "includeFiles": "{ai/*.py,ai/models/compact.npz,data/*.json}" }
+  },
+  "rewrites": [
+    { "source": "/ai-svc", "destination": "/api/ai_svc" },
+    { "source": "/ai-svc/:path*", "destination": "/api/ai_svc" },
+    { "source": "/((?!css/|js/).*)", "destination": "/api/index" }
+  ],
+  "crons": [{ "path": "/api/cron/refresh", "schedule": "30 3 * * *" }]
+}

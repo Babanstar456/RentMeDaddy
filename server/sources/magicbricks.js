@@ -17,7 +17,10 @@ const { localities, byId } = require('../data');
 const TOKEN = process.env.APIFY_TOKEN || '';
 const ACTOR = process.env.MB_ACTOR || 'memo23/magicbricks-property-scraper';
 const MAX_ITEMS = Number(process.env.MB_MAX_ITEMS) || 150;
-const REFRESH_MS = (Number(process.env.MB_REFRESH_HOURS) || 12) * 3600 * 1000;
+// Between 1 hour and 20 days: setInterval can't exceed ~24.8 days (2^31-1 ms) and
+// silently fires every 1 ms if it does, which would hammer the paid Apify API.
+const REFRESH_HOURS = Math.min(Math.max(Number(process.env.MB_REFRESH_HOURS) || 12, 1), 480);
+const REFRESH_MS = REFRESH_HOURS * 3600 * 1000;
 const CACHE = path.join(__dirname, '..', '..', 'data', 'cache', 'magicbricks.json');
 const PROPTYPE = 'Multistorey-Apartment,Builder-Floor-Apartment,Penthouse,Studio-Apartment,Residential-House,Villa';
 
@@ -28,7 +31,17 @@ function searchUrl(mode) {
   return `https://www.magicbricks.com/${kind}/residential-real-estate?proptype=${PROPTYPE}&cityName=Kolkata`;
 }
 
-function actorInput(mode) {
+const COMMERCIAL_TYPES = 'Commercial-Office-Space,Office-ITPark-SEZ,Commercial-Shop,Commercial-Showroom,Warehouse/-Godown';
+const commercialUrl = (mode) => `https://www.magicbricks.com/${mode === 'buy' ? 'property-for-sale' : 'property-for-rent'}/commercial-real-estate?proptype=${COMMERCIAL_TYPES}&cityName=Kolkata`;
+
+function actorInput(mode, kind = 'residential') {
+  if (kind === 'commercial') {
+    const url = commercialUrl(mode);
+    const proxy = { useApifyProxy: true, apifyProxyGroups: ['RESIDENTIAL'], apifyProxyCountry: 'IN' };
+    return ACTOR === 'memo23/magicbricks-property-scraper'
+      ? { startUrls: [url], maxItems: Math.ceil(MAX_ITEMS / 2), maxItemsPerSearch: Math.ceil(MAX_ITEMS / 2), scrapeDetails: false, proxy }
+      : { searchUrl: url, url, startUrls: [{ url }], maxItems: Math.ceil(MAX_ITEMS / 2), maxProperties: Math.ceil(MAX_ITEMS / 2), proxyConfig: proxy, proxyConfiguration: proxy };
+  }
   const url = searchUrl(mode);
   if (process.env.MB_INPUT_TEMPLATE) {
     const raw = process.env.MB_INPUT_TEMPLATE
@@ -51,7 +64,7 @@ function actorInput(mode) {
   };
 }
 
-async function runActor(mode) {
+async function runActor(mode, kind = 'residential') {
   const endpoint = `https://api.apify.com/v2/acts/${ACTOR.replace('/', '~')}/run-sync-get-dataset-items?format=json&clean=true`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 330000); // Apify sync runs cap at 300s
@@ -59,7 +72,7 @@ async function runActor(mode) {
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
-      body: JSON.stringify(actorInput(mode)),
+      body: JSON.stringify(actorInput(mode, kind)),
       signal: ctrl.signal,
     });
     if (!res.ok) throw new Error(`Apify ${res.status}: ${(await res.text()).slice(0, 300)}`);
@@ -167,14 +180,18 @@ function normalize(raw, mode) {
   const sqft = parseArea(first(raw, ['coveredArea', 'covered_area', 'superArea', 'carpetArea', 'carpet_area', 'carpetAreaSqft', 'super_area', 'superBuiltUpArea', 'builtUpArea', 'area', 'areaSqft', 'sqft', 'size']));
   const lat = Number(first(raw, ['latitude', 'lat', 'geo.lat', 'coordinates.lat', 'location.lat']));
   const lng = Number(first(raw, ['longitude', 'lng', 'lon', 'geo.lng', 'geo.lon', 'coordinates.lng', 'location.lng']));
-  if (NON_RESIDENTIAL.test(`${title} ${first(raw, ['propertyType', 'type', 'category']) || ''}`)) return null;
+  const typeText = `${title} ${first(raw, ['propertyType', 'type', 'category']) || ''}`;
+  const commercial = NON_RESIDENTIAL.test(typeText);
+  const ctype = !commercial ? null : /co-?working|seat/i.test(typeText) ? 'coworking' : /showroom/i.test(typeText) ? 'showroom'
+    : /shop|retail/i.test(typeText) ? 'shop' : /warehouse|godown|storage/i.test(typeText) ? 'warehouse' : /office|it park|sez/i.test(typeText) ? 'office' : null;
+  if (commercial && !ctype) return null; // plots, land, hotels: out of scope
   // Most specific field first: the locality field, then the title, then the address.
   const locality = matchLocality(first(raw, ['locality', 'localityName', 'locality_name', 'subLocality']), title,
     first(raw, ['address', 'location', 'area_name']));
 
   if (!price || !sqft || sqft < 150 || sqft > 9500 || !locality) return null;
   // Guard against rent/sale mix-ups in scraped data.
-  if (mode === 'rent' && (price < 2000 || price > 1_000_000)) return null;
+  if (mode === 'rent' && (price < 2000 || price > (commercial ? 5_000_000 : 1_000_000))) return null;
   if (mode === 'buy' && (price < 500_000 || price > 500_000_000)) return null;
 
   const loc = byId[locality];
@@ -194,11 +211,13 @@ function normalize(raw, mode) {
   const id = String(first(raw, ['id', 'propertyId', 'property_id', 'listingId', 'url']) || `${title}-${price}`);
   const postedText = String(first(raw, ['postedDateExact', 'postedDate', 'posted_on', 'postedOn', 'postedAt', 'updatedAt']) || '');
   const postedMs = Date.parse(postedText);
+  const seats = ctype === 'coworking' ? Math.max(4, Math.round(sqft / 60)) : ctype === 'office' ? Math.round(sqft / 90) : null;
   const usableBhk = Math.min(Math.max(bhk || (sqft < 700 ? 1 : sqft < 1150 ? 2 : sqft < 1650 ? 3 : 4), 1), 4);
 
   return {
-    id: `MB${mode === 'rent' ? 'R' : 'B'}${hash(id).toString(36)}`,
-    mode, source: 'magicbricks',
+    id: `MB${commercial ? 'C' : ''}${mode === 'rent' ? 'R' : 'B'}${hash(id).toString(36)}`,
+    mode, source: 'magicbricks', category: commercial ? 'commercial' : 'residential', ctype,
+    verified: /verified/i.test(JSON.stringify(first(raw, ['badges', 'tags', 'isVerified']) || '')),
     title: title || `${usableBhk} BHK in ${loc.name}`,
     building: first(raw, ['projectName', 'project', 'society']) || '',
     locality, localityName: loc.name, zone: loc.zone,
@@ -206,7 +225,8 @@ function normalize(raw, mode) {
       ? { lat, lng } : { lat: loc.lat + ((hash(id) % 100) - 50) / 8000, lng: loc.lng + ((hash(id + 'x') % 100) - 50) / 8000 }),
     bhk: usableBhk, sqft: Math.round(sqft), floor: Math.min(floor, total), total_floors: total,
     age: parseAge(first(raw, ['ageOfConstruction', 'ageOfProperty', 'age', 'propertyAge'])),
-    furnishing, amenities, price: Math.round(price), rate: Math.round(price / sqft),
+    furnishing, amenities, price: Math.round(price), rate: Math.round(price / sqft), seats,
+    parking: amenities.includes('parking'),
     postedBy: String(first(raw, ['listerType', 'postedBy', 'ownerType', 'sellerType', 'listedBy', 'lister.type', 'seller.type']) || 'Agent'),
     postedDaysAgo: Number.isFinite(postedMs) ? Math.max(0, Math.floor((Date.now() - postedMs) / 864e5)) : 0,
     palette: PALETTES[hash(id) % PALETTES.length], landmark: loc.landmarks[0],
@@ -217,6 +237,7 @@ function normalize(raw, mode) {
 
 // ------------------------------------------------------------------ cache + refresh
 let live = [];
+let previous = new Map(); // id → price before the latest refresh (for price-drop alerts)
 let status = { enabled: enabled(), actor: ACTOR, lastRefresh: null, count: 0, dropped: 0, error: null };
 
 // The free Apify plan truncates some titles ("…Apartment for Resale in").
@@ -230,18 +251,24 @@ function loadCache() {
   } catch { /* no cache yet */ }
 }
 
+let refreshing = false;
 async function refresh(onUpdate) {
-  if (!enabled()) return;
+  if (!enabled() || refreshing) return; // never run two scrapes at once
+  refreshing = true;
   try {
     const out = [];
     let dropped = 0;
-    for (const mode of ['rent', 'buy']) {
-      const items = await runActor(mode);
+    const runs = [['rent', 'residential'], ['buy', 'residential']];
+    if (String(process.env.MB_COMMERCIAL ?? 'true') !== 'false') runs.push(['rent', 'commercial'], ['buy', 'commercial']);
+    for (const [mode, kind] of runs) {
+      let items = [];
+      try { items = await runActor(mode, kind); } catch (e) { console.warn(`[magicbricks] ${kind} ${mode} run failed: ${e.message}`); continue; }
       for (const it of items) {
         const n = normalize(it, mode);
         n ? out.push(n) : dropped++;
       }
     }
+    previous = new Map(live.map((l) => [l.id, l.price]));
     const seen = new Set();
     live = out.filter((l) => !seen.has(l.id) && seen.add(l.id)).map(fixTitle);
     Object.assign(status, { lastRefresh: new Date().toISOString(), count: live.length, dropped, error: null });
@@ -252,6 +279,8 @@ async function refresh(onUpdate) {
   } catch (e) {
     status.error = e.message;
     console.warn(`[magicbricks] refresh failed: ${e.message}`);
+  } finally {
+    refreshing = false;
   }
 }
 
@@ -266,4 +295,45 @@ function start(onUpdate) {
   setInterval(() => refresh(onUpdate), REFRESH_MS).unref();
 }
 
-module.exports = { start, refresh, getLive: () => live, getStatus: () => status, normalize };
+// ------------------------------------------------------------------ serverless (Vercel)
+// No long-running timers there: listings are read from the datasets of recent
+// successful actor runs, and a daily Vercel Cron starts new runs asynchronously.
+const api = (p, init = {}) => fetch(`https://api.apify.com/v2${p}`, { ...init, headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+const modeOf = (raw) => (/sale|resale|new property|buy/i.test(String(first(raw, ['transactionType', 'listingType', 'sourceMode']) || '')) ? 'buy' : 'rent');
+
+let apifyLoadedAt = 0;
+async function loadFromApify({ maxAgeMs = 3600e3 } = {}) {
+  if (!enabled() || Date.now() - apifyLoadedAt < maxAgeMs) return false;
+  apifyLoadedAt = Date.now();
+  const runs = (await (await api(`/acts/${ACTOR.replace('/', '~')}/runs?status=SUCCEEDED&desc=1&limit=8`)).json()).data?.items || [];
+  const recent = runs.filter((r) => Date.now() - Date.parse(r.finishedAt) < 4 * 864e5);
+  const out = [];
+  let dropped = 0;
+  for (const r of recent) {
+    const items = await (await api(`/datasets/${r.defaultDatasetId}/items?clean=true&format=json&limit=1000`)).json();
+    for (const it of Array.isArray(items) ? items : []) { const n = normalize(it, modeOf(it)); n ? out.push(n) : dropped++; }
+  }
+  if (!out.length) return false;
+  previous = new Map(live.map((l) => [l.id, l.price]));
+  const seen = new Set();
+  live = out.filter((l) => !seen.has(l.id) && seen.add(l.id)).map(fixTitle);
+  Object.assign(status, { lastRefresh: recent[0]?.finishedAt || null, count: live.length, dropped, error: null });
+  return true;
+}
+
+/** Cron entry point: start fresh scrapes without waiting (cost-guarded). */
+async function startRunsAsync() {
+  if (!enabled()) return { started: 0, reason: 'APIFY_TOKEN not set' };
+  const latest = (await (await api(`/acts/${ACTOR.replace('/', '~')}/runs?desc=1&limit=1`)).json()).data?.items?.[0];
+  if (latest && Date.now() - Date.parse(latest.startedAt) < 6 * 3600e3) return { started: 0, reason: 'a run started in the last 6 hours' };
+  const runs = [['rent', 'residential'], ['buy', 'residential']];
+  if (String(process.env.MB_COMMERCIAL ?? 'true') !== 'false') runs.push(['rent', 'commercial'], ['buy', 'commercial']);
+  let started = 0;
+  for (const [mode, kind] of runs) {
+    const r = await api(`/acts/${ACTOR.replace('/', '~')}/runs`, { method: 'POST', body: JSON.stringify(actorInput(mode, kind)) });
+    if (r.ok) started++;
+  }
+  return { started };
+}
+
+module.exports = { start, refresh, loadFromApify, startRunsAsync, getLive: () => live, getPrevious: () => previous, getStatus: () => status, normalize };

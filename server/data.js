@@ -1,8 +1,9 @@
 const path = require('path');
 const fs = require('fs');
 
-const file = path.join(__dirname, '..', 'data', 'localities.json');
-const { localities } = JSON.parse(fs.readFileSync(file, 'utf8'));
+const read = (f) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', f), 'utf8'));
+const { localities } = read('localities.json');
+const { colleges } = read('colleges.json');
 const byId = Object.fromEntries(localities.map((l) => [l.id, l]));
 
-module.exports = { localities, byId };
+module.exports = { localities, byId, colleges };

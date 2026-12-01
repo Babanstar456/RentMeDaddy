@@ -16,8 +16,11 @@ from typing import Dict, List, Optional
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+import assist
+import leads as lead_ai
 import nlp
-from market import PRIORITY_KEYS, TYPICAL_SQFT, haversine_km
+import reviews as review_ai
+from market import PRIORITY_KEYS, TYPICAL_SQFT, haversine_km, nearest_college_km
 from model import PriceModel
 
 app = FastAPI(title="RentMeDaddy AI", version="1.0.0")
@@ -32,9 +35,21 @@ RENT_TO_INCOME = 0.30
 # --------------------------------------------------------------------- schemas
 class Property(BaseModel):
     locality: str
+    category: str = Field("residential", pattern="^(residential|pg|commercial)$")
+    # PG
+    occupancy: str = "double"
+    gender: str = "coed"
+    food: str = "veg"
+    ac: bool = False
+    attached_bath: bool = False
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    # commercial
+    ctype: str = "office"
+    parking: bool = False
     mode: str = Field("rent", pattern="^(rent|buy)$")
     bhk: int = Field(2, ge=1, le=4)
-    sqft: Optional[float] = Field(None, gt=100, lt=10000)
+    sqft: Optional[float] = Field(None, gt=50, lt=300000)
     furnishing: str = "semi"
     floor: int = Field(2, ge=0, le=60)
     total_floors: int = Field(5, ge=1, le=60)
@@ -61,6 +76,24 @@ class RecommendRequest(BaseModel):
     limit: int = Field(20, ge=1, le=50)
 
 
+class LeadItem(BaseModel):
+    lead: Dict
+    listing: Optional[Dict] = None
+    history: int = 0
+
+
+class LeadScoreRequest(BaseModel):
+    items: List[LeadItem]
+
+
+class AssistRequest(BaseModel):
+    property: Dict
+
+
+class ReviewsRequest(BaseModel):
+    reviews: List[Dict]
+
+
 class ParseRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=400)
 
@@ -77,7 +110,22 @@ def _prop_dict(p: Property) -> Dict:
     d = p.model_dump() if hasattr(p, "model_dump") else p.dict()
     d["sqft"] = d["sqft"] or TYPICAL_SQFT[p.bhk]
     d["floor"] = min(d["floor"], d["total_floors"])
+    if p.category == "pg":
+        d["college_km"] = _college_km(d, MODEL.localities[p.locality])
     return d
+
+
+def _model_mode(p: Property) -> str:
+    if p.category == "pg":
+        return "pg"
+    if p.category == "commercial":
+        return "comm_" + p.mode
+    return p.mode
+
+
+def _college_km(d: Dict, loc: Dict) -> float:
+    lat, lng = d.get("lat") or loc["lat"], d.get("lng") or loc["lng"]
+    return nearest_college_km(lat, lng, MODEL.colleges)
 
 
 def _emi(principal: float) -> float:
@@ -102,6 +150,8 @@ def health():
 def estimate(p: Property):
     loc = _loc(p.locality)
     prop = _prop_dict(p)
+    if p.category != "residential":
+        return _estimate_other(p, loc, prop)
     r = MODEL.rates(p.locality, prop, p.mode)
     sqft = prop["sqft"]
     total = {k: round(v * sqft, -2 if p.mode == "rent" else -4) for k, v in r.items()}
@@ -128,6 +178,38 @@ def estimate(p: Property):
     else:
         out["finance"] = {"min_monthly_income": round(total["p50"] / RENT_TO_INCOME, -3),
                           "deposit_est": round(total["p50"] * 3, -3)}
+    return out
+
+
+def _estimate_other(p: Property, loc: Dict, prop: Dict):
+    mm = _model_mode(p)
+    r = MODEL.rates(p.locality, prop, mm)
+    if p.category == "pg":
+        price = {k: round(v, -2) for k, v in r.items()}
+        others = sorted((l for l in MODEL.localities.values() if l["id"] != loc["id"]),
+                        key=lambda l: haversine_km((l["lat"], l["lng"]), (loc["lat"], loc["lng"])))[:4]
+        comps = MODEL.rates_batch([(o["id"], {**prop, "college_km": _college_km({}, o)}) for o in others], "pg")
+        return {"locality": loc["id"], "name": loc["name"], "category": "pg", "mode": "rent", "unit": "per bed / month",
+                "rate": {k: round(v) for k, v in r.items()}, "price": price,
+                "college_km": round(prop["college_km"], 1),
+                "comparisons": [{"locality": o["id"], "name": o["name"], "price": round(c["p50"], -2)} for o, c in zip(others, comps)],
+                "finance": {"min_monthly_income": round(price["p50"] / RENT_TO_INCOME, -3), "deposit_est": round(price["p50"] * 2, -3)}}
+    sqft = prop["sqft"]
+    rnd = -2 if p.mode == "rent" else -4
+    total = {k: round(v * sqft, rnd) for k, v in r.items()}
+    others = sorted((l for l in MODEL.localities.values() if l["id"] != loc["id"]),
+                    key=lambda l: abs(l["tier"] - loc["tier"]) * 4 + haversine_km((l["lat"], l["lng"]), (loc["lat"], loc["lng"])))[:4]
+    comps = MODEL.rates_batch([(o["id"], prop) for o in others], mm)
+    out = {"locality": loc["id"], "name": loc["name"], "category": "commercial", "ctype": p.ctype, "mode": p.mode, "sqft": sqft,
+           "rate": {k: round(v) for k, v in r.items()}, "price": total,
+           "comparisons": [{"locality": o["id"], "name": o["name"], "rate": round(c["p50"]), "price": round(c["p50"] * sqft, rnd)} for o, c in zip(others, comps)]}
+    if p.mode == "buy":
+        loan = total["p50"] * 0.65  # commercial loans: lower LTV
+        out["finance"] = {"down_payment": round(total["p50"] - loan, -3), "loan": round(loan, -3), "emi": round(_emi(loan), -2),
+                          "rate": HOME_LOAN_RATE, "years": HOME_LOAN_YEARS, "stamp_duty_est": round(total["p50"] * 0.07, -3)}
+    else:
+        out["finance"] = {"deposit_est": round(total["p50"] * (6 if p.ctype in ("office", "showroom") else 3), -3),
+                          "per_seat": round(total["p50"] / max(sqft / 60, 1), -2) if p.ctype == "coworking" else None}
     return out
 
 
@@ -200,26 +282,70 @@ def recommend(req: RecommendRequest):
 @app.post("/fairness")
 def fairness(req: FairnessRequest):
     out = {}
-    for mode in ("rent", "buy"):
-        group = [l for l in req.listings if l.mode == mode and l.locality in MODEL.localities]
-        if not group:
-            continue
-        preds = MODEL.rates_batch([(l.locality, _prop_dict(l)) for l in group], mode)
+    groups: Dict[str, List[Listing]] = {}
+    for l in req.listings:
+        if l.locality in MODEL.localities and not (l.category == "commercial" and l.ctype not in ("office", "coworking", "shop", "showroom", "warehouse")):
+            groups.setdefault(_model_mode(l), []).append(l)
+    for mm, group in groups.items():
+        preds = MODEL.rates_batch([(l.locality, _prop_dict(l)) for l in group], mm)
         for l, r in zip(group, preds):
-            sqft = l.sqft or TYPICAL_SQFT[l.bhk]
-            fair = r["p50"] * sqft
+            unit = 1 if mm == "pg" else (l.sqft or TYPICAL_SQFT[l.bhk])
+            fair = r["p50"] * unit
             delta = (l.price - fair) / fair
-            if l.price <= r["p10"] * sqft:
+            if l.price <= r["p10"] * unit:
                 verdict = "great deal"
             elif delta <= 0.06:
                 verdict = "fair price"
-            elif l.price <= r["p90"] * sqft:
+            elif l.price <= r["p90"] * unit:
                 verdict = "slightly high"
             else:
                 verdict = "overpriced"
             out[l.id] = {"verdict": verdict, "fair_price": round(fair, -2), "delta_pct": round(delta * 100, 1),
-                         "range": [round(r["p10"] * sqft, -2), round(r["p90"] * sqft, -2)]}
+                         "range": [round(r["p10"] * unit, -2), round(r["p90"] * unit, -2)]}
     return {"results": out}
+
+
+@app.post("/leads/score")
+def leads_score(req: LeadScoreRequest):
+    return {"results": lead_ai.score_batch([i.model_dump() if hasattr(i, "model_dump") else i.dict() for i in req.items])}
+
+
+@app.post("/assist/listing")
+def assist_listing(req: AssistRequest):
+    p = dict(req.property)
+    loc = _loc(p.get("locality", ""))
+    gen = assist.generate(p, loc, MODEL.colleges)
+    q = assist.quality({**p, "description": p.get("description") or ""})
+    suggestion = None
+    try:
+        cat = p.get("category", "residential")
+        if cat == "pg":
+            rooms = p.get("rooms") or [{"type": "double", "ac": False, "attached_bath": False}]
+            sugg = []
+            for room in rooms:
+                prop = Property(locality=loc["id"], category="pg", occupancy=room.get("type", "double"), gender=p.get("gender", "coed"),
+                                food=p.get("food", "veg"), ac=bool(room.get("ac")), attached_bath=bool(room.get("attached_bath")),
+                                amenities=p.get("amenities", []), lat=p.get("lat"), lng=p.get("lng"))
+                d = _prop_dict(prop)
+                r = MODEL.rates(loc["id"], d, "pg")
+                sugg.append({"type": room.get("type", "double"), "p10": round(r["p10"], -2), "p50": round(r["p50"], -2), "p90": round(r["p90"], -2)})
+            suggestion = {"unit": "per bed / month", "rooms": sugg}
+        else:
+            prop = Property(locality=loc["id"], category=cat, mode=p.get("mode", "rent"), bhk=int(p.get("bhk") or 2),
+                            sqft=float(p.get("sqft") or 950), furnishing=p.get("furnishing", "semi"), floor=int(p.get("floor") or 1),
+                            total_floors=max(int(p.get("total_floors") or 5), int(p.get("floor") or 1), 1), age=float(p.get("age") or 5),
+                            amenities=p.get("amenities", []), ctype=p.get("ctype", "office"), parking=bool(p.get("parking")))
+            est = estimate(prop)
+            suggestion = {"unit": "per month" if prop.mode == "rent" else "total", "p10": est["price"]["p10"],
+                          "p50": est["price"]["p50"], "p90": est["price"]["p90"]}
+    except Exception as e:  # keep the assistant useful even if pricing fails
+        suggestion = {"error": str(e)}
+    return {"generated": gen, "quality": q, "suggested_price": suggestion}
+
+
+@app.post("/reviews/analyse")
+def reviews_analyse(req: ReviewsRequest):
+    return review_ai.analyse(req.reviews)
 
 
 @app.post("/parse")

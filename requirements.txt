@@ -1,0 +1,4 @@
+# Python deps for the Vercel AI function (api/ai_svc.py). Serving needs numpy only;
+# local training additionally uses ai/requirements.txt (scikit-learn).
+fastapi>=0.110
+numpy>=1.24
