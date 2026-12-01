@@ -1,0 +1,22 @@
+    <section class="page-hero s-ink" id="locHero"><div class="skeleton" style="min-height:240px"></div></section>
+    <section class="section s-bone section--tight">
+      <div class="loc-detail">
+        <div>
+          <p class="eyebrow">AI review summary</p>
+          <div id="aiSummary" class="ai-box"><p class="fine">Analysing reviews…</p></div>
+          <p class="eyebrow" style="margin-top:34px">Reviews</p>
+          <div id="reviewList" class="reviews"></div>
+          <nav class="pager" id="reviewPager" aria-label="Review pages"></nav>
+        </div>
+        <aside>
+          <div class="panel" id="locStats"></div>
+          <form class="panel" id="reviewForm" style="margin-top:18px">
+            <p class="eyebrow">Lived here? Rate it</p>
+            <div class="stars" id="stars"><button type="button" data-r="1">★</button><button type="button" data-r="2">★</button><button type="button" data-r="3">★</button><button type="button" data-r="4">★</button><button type="button" data-r="5">★</button></div>
+            <label class="field"><span class="label">How long</span><select id="rLived"><option>&lt; 1 year</option><option>1–3 years</option><option>3+ years</option></select></label>
+            <label class="field"><span class="label">Your review</span><textarea id="rText" rows="4" minlength="20" maxlength="1500" placeholder="Metro, safety, markets, waterlogging, noise…"></textarea></label>
+            <button class="btn btn--crimson btn--block" type="submit">Post review <span>→</span></button>
+          </form>
+        </aside>
+      </div>
+    </section>

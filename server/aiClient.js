@@ -3,7 +3,11 @@
 // Vercel: the Python function in this same project, mounted at /ai-svc.
 const vercelHost = process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? process.env.VERCEL_PROJECT_PRODUCTION_URL : process.env.VERCEL_URL;
-const AI_URL = process.env.AI_URL || (process.env.VERCEL && vercelHost ? `https://${vercelHost}/ai-svc` : 'http://127.0.0.1:8000');
+// A localhost AI_URL copied from .env into Vercel would point at nothing, so ignore it there.
+const isLocal = (u) => /^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:|\/|$)/.test(u || '');
+const AI_URL = process.env.VERCEL && vercelHost && (!process.env.AI_URL || isLocal(process.env.AI_URL))
+  ? `https://${vercelHost}/ai-svc`
+  : process.env.AI_URL || 'http://127.0.0.1:8000';
 // Lets the Node function call the Python function through Vercel Deployment Protection.
 const BYPASS = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 

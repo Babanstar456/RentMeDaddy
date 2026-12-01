@@ -1,0 +1,35 @@
+    <section class="page-hero s-ink">
+      <p class="eyebrow"><b>Tools</b> · Money &amp; measures</p>
+      <h1 class="title title--xl">Do the maths. <em>Then decide.</em></h1>
+      <p class="lede">EMI, loan eligibility, rent affordability, and the Bengali land units (katha, chatak, bigha) nobody else converts properly. Every result links straight to matching listings.</p>
+    </section>
+    <section class="section s-bone section--tight">
+      <div class="tools">
+        <form class="panel tool" id="emiForm">
+          <p class="eyebrow">01 · EMI calculator</p>
+          <label class="field"><span class="label">Loan amount (₹)</span><input id="tLoan" type="number" value="5000000" min="100000" step="50000" /></label>
+          <div class="grid2"><label class="field"><span class="label">Interest % / yr</span><input id="tRate" type="number" value="8.5" step="0.05" /></label>
+          <label class="field"><span class="label">Tenure (years)</span><input id="tYears" type="number" value="20" min="1" max="35" /></label></div>
+          <div class="tool__out" id="emiOut"></div>
+        </form>
+        <form class="panel tool" id="eligForm">
+          <p class="eyebrow">02 · Loan eligibility</p>
+          <div class="grid2"><label class="field"><span class="label">Net monthly income (₹)</span><input id="tIncome" type="number" value="120000" /></label>
+          <label class="field"><span class="label">Existing EMIs (₹/mo)</span><input id="tExisting" type="number" value="0" /></label></div>
+          <div class="grid2"><label class="field"><span class="label">Interest % / yr</span><input id="tRate2" type="number" value="8.5" step="0.05" /></label>
+          <label class="field"><span class="label">Tenure (years)</span><input id="tYears2" type="number" value="20" /></label></div>
+          <div class="tool__out" id="eligOut"></div>
+        </form>
+        <form class="panel tool" id="rentForm">
+          <p class="eyebrow">03 · How much rent can I afford?</p>
+          <label class="field"><span class="label">Net monthly income (₹)</span><input id="tIncome3" type="number" value="60000" /></label>
+          <div class="tool__out" id="rentOut"></div>
+        </form>
+        <form class="panel tool" id="areaForm">
+          <p class="eyebrow">04 · Area converter (West Bengal units)</p>
+          <div class="grid2"><label class="field"><span class="label">Value</span><input id="tArea" type="number" value="3" step="any" /></label>
+          <label class="field"><span class="label">Unit</span><select id="tUnit"><option value="katha" selected>Katha</option><option value="chatak">Chatak</option><option value="bigha">Bigha</option><option value="decimal">Decimal (shatak)</option><option value="sqft">Sq.ft</option><option value="sqm">Sq.m</option><option value="sqyd">Sq.yd (gaj)</option><option value="acre">Acre</option></select></label></div>
+          <div class="tool__out" id="areaOut"></div>
+        </form>
+      </div>
+    </section>

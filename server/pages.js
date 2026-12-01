@@ -31,6 +31,9 @@ const PAGES = [
   { route: '/post', page: 'post', title: 'Post property free · RentMeDaddy', description: 'List your flat, PG or commercial space free, with AI pricing and an AI-written description.' },
   { route: '/owner', page: 'owner', title: 'Owner CRM · RentMeDaddy', description: 'Manage listings, AI-scored leads and PG bookings.' },
   { route: '/account', page: 'account', title: 'My account · RentMeDaddy', description: 'Your alerts, notifications, shortlist and enquiries.' },
+  { route: '/localities', page: 'localities', title: 'Kolkata localities: reviews & prices · RentMeDaddy', description: 'Resident ratings with AI summaries, prices and listings for every Kolkata locality.' },
+  { route: '/locality/:id', page: 'locality', title: 'Locality · RentMeDaddy', description: 'Reviews, AI summary, prices and listings for this Kolkata locality.' },
+  { route: '/tools', page: 'tools', title: 'EMI, loan eligibility & katha converter · RentMeDaddy', description: 'EMI and loan eligibility calculators, rent affordability and West Bengal land-unit converter.' },
   { route: '/rent-vs-buy', page: 'yield', title: 'Rent vs buy in Kolkata · RentMeDaddy',
     description: 'Gross rental yield for every Kolkata locality.' },
 ];

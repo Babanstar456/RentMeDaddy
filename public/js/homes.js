@@ -1,7 +1,7 @@
 /* Homes: filters + server-side pagination, all state in the URL. */
 (() => {
   'use strict';
-  const { $, $$, esc, money, api, seg, MAX_OPTS, prefs, savePrefs, pager, cardHTML } = window.RMD;
+  const { $, $$, esc, money, api, seg, MAX_OPTS, prefs, savePrefs, pager, cardHTML, alertMe } = window.RMD;
   const FIELDS = { localities: '#fLocality', bhk: '#fBhk', maxPrice: '#fMax', furnishing: '#fFurnish', verdict: '#fVerdict', sort: '#fSort', pageSize: '#fPerPage' };
 
   let state = readUrl();
@@ -85,6 +85,11 @@
       load({ push: true });
     });
     addEventListener('popstate', () => { state = readUrl(); syncControls(); load(); });
+    $('#alertBtn').addEventListener('click', () => {
+      const c = { category: 'residential', mode: state.mode };
+      ['localities', 'bhk', 'maxPrice', 'furnishing', 'verdict'].forEach((k) => { if (state[k]) c[k] = state[k]; });
+      alertMe(c);
+    });
     load();
   });
 })();

@@ -350,6 +350,10 @@
     return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
   }
 
+  // Keep hearts in sync for cards rendered after the shortlist loaded.
+  new MutationObserver(() => { if (shortlist.size) $$('[data-heart]:not(.is-on)').forEach((h) => { if (shortlist.has(h.dataset.heart)) h.classList.add('is-on'); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+
   // Shortlist hearts (event delegation: works on every page).
   document.addEventListener('click', async (e) => {
     const h = e.target.closest('[data-heart]');
@@ -432,7 +436,7 @@
   }
 
   window.RMD = {
-    auth, alertMe, recent, searchPage, ago, CTYPE, GENDER, FOOD,
+    auth, alertMe, recent, searchPage, ago, CTYPE, GENDER, FOOD, isShortlisted: (id) => shortlist.has(id),
     $, $$, esc, inr, short, money, perMonth, api, toast, seg,
     TYPICAL_SQFT, BUDGET, MAX_OPTS, sliderToBudget, budgetToSlider, maxOptionFor,
     prefs, savePrefs, homesUrl, updateStickyBar,
