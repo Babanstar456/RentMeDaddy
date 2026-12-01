@@ -1,13 +1,15 @@
 {
   "name": "rentmedaddy",
   "version": "1.0.0",
-  "description": "AI-powered rent & buy finder for Kolkata: budget to locality matching, fair-price checks, natural-language search.",
+  "description": "AI-powered Kolkata homes, PG/hostels and commercial spaces: budget matching, fair-price checks, owner CRM, alerts.",
   "main": "server/index.js",
   "private": true,
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch-path=server --watch-path=public server/index.js",
-    "ai": "cd ai && .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000"
+    "ai": "cd ai && .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000",
+    "train:ai": "cd ai && .venv/bin/python -c \"import os; os.path.exists('models/compact.npz') and os.remove('models/compact.npz'); import model; model.PriceModel()\"",
+    "vercel:dev": "vercel dev"
   },
   "engines": {
     "node": ">=20.12"
