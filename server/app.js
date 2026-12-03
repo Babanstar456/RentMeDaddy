@@ -146,6 +146,18 @@ insights.mount(app, { getListings, getVerdicts, fairnessInput, optional: auth.op
 notify.mount(app, { required: auth.required });
 require('./photos').mount(app, { required: auth.required, limit: require('./ratelimit').limit });
 
+// One-stop features (server/features/*.js), each exporting mount(app, deps). See docs/FEATURE_GUIDE.md.
+const FEATURES = ['metro', 'waterlog', 'projects', 'calculators', 'documents', 'chat', 'living', 'portfolio', 'invest', 'services'];
+const featureDeps = {
+  auth: { required: auth.required, optional: auth.optional, ownerOnly: auth.ownerOnly },
+  store, notify: alerts.notify, getListings, getVerdicts, ai, limit: require('./ratelimit').limit, byId, localities, colleges,
+};
+for (const name of FEATURES) {
+  const file = path.join(__dirname, 'features', `${name}.js`);
+  if (!require('fs').existsSync(file)) continue;
+  try { require(file).mount(app, featureDeps); } catch (e) { console.error(`[features] ${name} failed to mount: ${e.message}`); }
+}
+
 // Firebase Cloud Messaging service worker (must live at the site root).
 app.get('/firebase-messaging-sw.js', (_req, res) => {
   const cfg = { apiKey: process.env.FIREBASE_API_KEY || '', authDomain: process.env.FIREBASE_AUTH_DOMAIN || '', projectId: process.env.FIREBASE_PROJECT_ID || '',
@@ -157,6 +169,12 @@ firebase.messaging();`);
 });
 
 app.get('/api/health', async (_req, res) => {
+  // Which service account is this deployment using, and can it actually read Firestore?
+  let firestoreCheck = null;
+  if (store.backend === 'firestore') {
+    try { await require('./firebase').firestore().collection('snapshots').limit(1).get(); firestoreCheck = 'ok'; } catch (e) { firestoreCheck = e.message.slice(0, 120); }
+  }
+  const sa = require('./config').googleServiceAccount();
   let aiHealth = null;
   try { aiHealth = await ai.call('/health', null, 3000); } catch (e) { aiHealth = { status: 'down', error: e.message }; }
   const all = getListings();
@@ -164,7 +182,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ status: 'ok', listings: all.length, byCategory: { residential: count('residential'), pg: count('pg'), commercial: count('commercial') },
     source: magicbricks.getLive().length ? 'magicbricks' : 'sample', magicbricks: magicbricks.getStatus(), verdictsReady: aiReady,
     auth: auth.firebaseEnabled ? 'firebase' : auth.devLoginEnabled ? 'dev' : 'none', users: store.all('users').length,
-    storage: { backend: store.backend, firestoreDatabase: store.backend === 'firestore' ? (process.env.FIRESTORE_DATABASE_ID || '(default)') : null },
+    storage: { backend: store.backend, firestoreDatabase: store.backend === 'firestore' ? (process.env.FIRESTORE_DATABASE_ID || '(default)') : null, firestoreCheck, serviceAccount: sa ? sa.client_email : null, firebaseProject: process.env.FIREBASE_PROJECT_ID || null },
     features: { push: Boolean(auth.firebaseEnabled && process.env.FIREBASE_VAPID_KEY), email: require('./notify').channels().email, claude: llm.enabled },
     ai: aiHealth });
 });
@@ -254,6 +272,20 @@ app.get('/api/ai/insights', async (_req, res) => {
 });
 
 // Vercel Cron (vercel.json): start fresh MagicBricks scrapes. Vercel sends CRON_SECRET as a bearer token.
+app.get('/api/cron/daily', async (req, res) => {
+  if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Unauthorized' });
+  const base = `${process.env.VERCEL ? 'https' : req.protocol}://${req.get('host')}`;
+  const jobs = ['/api/cron/refresh', '/api/cron/rent-reminders', '/api/cron/price-check'];
+  const out = {};
+  for (const j of jobs) {
+    try {
+      const r = await fetch(base + j, { headers: { Authorization: req.headers.authorization } });
+      out[j] = r.status === 404 ? 'not installed' : await r.json().catch(() => r.status);
+    } catch (e) { out[j] = { error: e.message }; }
+  }
+  res.json(out);
+});
+
 app.get('/api/cron/refresh', async (req, res) => {
   if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Unauthorized' });
   try { res.json(await magicbricks.startRunsAsync()); } catch (e) { res.status(500).json({ error: e.message }); }
