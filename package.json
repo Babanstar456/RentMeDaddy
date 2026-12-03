@@ -9,7 +9,8 @@
     "dev": "node --watch-path=server --watch-path=public server/index.js",
     "ai": "cd ai && .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000",
     "train:ai": "cd ai && .venv/bin/python -c \"import os; os.path.exists('models/compact.npz') and os.remove('models/compact.npz'); import model; model.PriceModel()\"",
-    "vercel:dev": "vercel dev"
+    "vercel:dev": "vercel dev",
+    "firebase:check": "node scripts/firebase-check.js"
   },
   "engines": {
     "node": ">=20.12"
