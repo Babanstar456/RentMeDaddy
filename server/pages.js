@@ -66,7 +66,7 @@ function render(p, meta = {}) {
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
     `<meta property="og:type" content="website" />`,
-    meta.image ? `<meta property="og:image" content="${esc(meta.image)}" />` : '',
+    meta.image ? `<meta property="og:image" content="${esc(meta.image.startsWith('/') ? SITE + meta.image : meta.image)}" />` : '',
     `<meta name="twitter:card" content="${meta.image ? 'summary_large_image' : 'summary'}" />`,
     meta.jsonld ? `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, '\\u003c')}</script>` : '',
   ].filter(Boolean).join('\n  ');

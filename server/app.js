@@ -46,7 +46,8 @@ app.use(async (req, res, next) => {
   try { await ensureReady(); } catch (e) { console.error('[warm-up]', e); }
   next();
 });
-app.use(express.json({ limit: '300kb' }));
+const jsonBody = express.json({ limit: '300kb' });
+app.use((req, res, next) => (req.path === '/api/photos' ? next() : jsonBody(req, res, next))); // photos parse their own larger body
 require('./ratelimit').mount(app);
 app.use(['/layout.html', '/pages'], (_req, res) => res.status(404).end()); // templates aren't public pages
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: false, redirect: false }));
@@ -143,6 +144,7 @@ crm.mount(app, { required: auth.required, ownerOnly: auth.ownerOnly, getListings
 reviews.mount(app, { required: auth.required, optional: auth.optional });
 insights.mount(app, { getListings, getVerdicts, fairnessInput, optional: auth.optional });
 notify.mount(app, { required: auth.required });
+require('./photos').mount(app, { required: auth.required, limit: require('./ratelimit').limit });
 
 // Firebase Cloud Messaging service worker (must live at the site root).
 app.get('/firebase-messaging-sw.js', (_req, res) => {

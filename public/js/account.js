@@ -123,8 +123,24 @@
   function renderPhone() {
     const u = auth.user;
     $('#pVerified').textContent = u.phoneVerified ? `✓ ${u.phone}` : '';
-    $('#phoneVerify').hidden = auth.mode !== 'firebase';
+    $('#phoneVerify').hidden = !(auth.mode === 'firebase' && auth.features.phone);
+    $('#emailVerify').hidden = !(auth.mode === 'firebase' && auth.features.emailVerify && !auth.features.phone);
+    $('#eVerified').textContent = u.emailVerified ? '✓ Verified' : '';
+    $('#eVerifyText').textContent = u.emailVerified ? 'Your email is verified. Your listings show a “Verified” badge.' : 'Confirm your email to get a “Verified” badge on your listings.';
+    $('#eSend').hidden = $('#eDone').hidden = Boolean(u.emailVerified);
   }
+  $('#eSend').addEventListener('click', async () => {
+    try { await auth.fb.currentUser.sendEmailVerification(); toast(`Verification email sent to ${auth.user.email}. Click the link, then come back here.`); }
+    catch (e) { toast((e.message || 'Could not send').replace('Firebase: ', '')); }
+  });
+  $('#eDone').addEventListener('click', async () => {
+    try {
+      await auth.fb.currentUser.reload();
+      await auth.fb.currentUser.getIdToken(true);
+      Object.assign(auth.user, await api('/api/me/verify-email', {}));
+      renderPhone(); toast('Email verified.');
+    } catch (e) { toast(e.message); }
+  });
   $('#otpSend').addEventListener('click', async () => {
     const phone = $('#otpPhone').value.replace(/[\s-]/g, '');
     const e164 = /^\+/.test(phone) ? phone : '+91' + phone.replace(/^0/, '');

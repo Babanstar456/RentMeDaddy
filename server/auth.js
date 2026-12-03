@@ -47,7 +47,7 @@ async function identify(req) {
     }
     if (!adminAuth) return null;
     const d = await adminAuth.verifyIdToken(token);
-    return { uid: d.uid, email: d.email || '', name: d.name || '', picture: d.picture || '', provider: d.firebase?.sign_in_provider, phoneNumber: d.phone_number || '' };
+    return { uid: d.uid, email: d.email || '', name: d.name || '', picture: d.picture || '', provider: d.firebase?.sign_in_provider, phoneNumber: d.phone_number || '', emailVerified: Boolean(d.email_verified) };
   } catch {
     return null;
   }
@@ -62,7 +62,11 @@ function upsertUser(id) {
 async function optional(req, _res, next) {
   const id = await identify(req);
   req.user = id ? upsertUser(id) : null;
-  if (req.user) req.tokenPhone = id.phoneNumber || '';
+  if (req.user) {
+    req.tokenPhone = id.phoneNumber || '';
+    // Google sign-ins and confirmed emails count as verified (free, unlike SMS OTP).
+    if (id.emailVerified && !req.user.emailVerified) req.user = store.update('users', req.user.id, { emailVerified: true });
+  }
   next();
 }
 function required(req, res, next) {
@@ -76,11 +80,16 @@ function mount(app) {
   app.get('/api/config', (_req, res) => res.json({
     auth: firebaseEnabled ? 'firebase' : devLoginEnabled ? 'dev' : 'none',
     firebase: firebaseEnabled ? FB : null,
-    features: { push: Boolean(firebaseEnabled && VAPID_KEY), vapidKey: firebaseEnabled ? VAPID_KEY : '', storage: Boolean(firebaseEnabled && FB.storageBucket), phone: firebaseEnabled },
+    features: { push: Boolean(firebaseEnabled && VAPID_KEY), vapidKey: firebaseEnabled ? VAPID_KEY : '', storage: Boolean(firebaseEnabled && FB.storageBucket && process.env.FIREBASE_STORAGE_ENABLED === 'true'), photos: true, phone: Boolean(firebaseEnabled && process.env.PHONE_AUTH_ENABLED === 'true'), emailVerify: firebaseEnabled },
   }));
 
   // Firebase phone OTP: the client links a phone number to the account, then the
   // server trusts the phone_number claim inside the verified ID token.
+  app.post('/api/me/verify-email', required, (req, res) => {
+    if (!req.user.emailVerified) return res.status(400).json({ error: 'Email not verified yet. Click the link in the email we sent, then try again.' });
+    res.json(req.user);
+  });
+
   app.post('/api/me/verify-phone', required, (req, res) => {
     if (!req.tokenPhone) return res.status(400).json({ error: 'Phone not verified yet. Complete the OTP step first.' });
     res.json(store.update('users', req.user.id, { phone: req.tokenPhone, phoneVerified: true }));

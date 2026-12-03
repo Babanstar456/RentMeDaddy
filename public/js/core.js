@@ -492,11 +492,27 @@
     await api('/api/me/push-token', { token });
     return true;
   }
+  // Shrink in the browser (max 1600px, JPEG) so photos fit the free Firestore store.
+  async function compressImage(file, maxSide = 1600) {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.8, 0.7, 0.6, 0.5, 0.4]) {
+      const url = c.toDataURL('image/jpeg', q);
+      if (url.length * 0.75 < 880 * 1024) return url;
+    }
+    return compressImage(file, Math.round(maxSide * 0.7));
+  }
   async function uploadPhoto(file, folder = 'listings') {
-    if (!auth.features.storage) throw new Error('Photo upload is not set up on this site yet. Paste image links instead.');
-    const u = await auth.require('Sign in to upload photos.');
+    await auth.require('Sign in to upload photos.');
     if (!/^image\//.test(file.type)) throw new Error('Only images can be uploaded.');
-    if (file.size > 8 * 1024 * 1024) throw new Error('Each photo must be under 8 MB.');
+    if (file.size > 20 * 1024 * 1024) throw new Error('Each photo must be under 20 MB.');
+    if (!auth.features.storage) { // free path: compressed and stored by the server
+      const r = await api('/api/photos', { data: await compressImage(file) });
+      return r.url;
+    }
     const storage = await firebaseExtra('storage');
     const ref = storage.ref(`${folder}/${auth.fb.currentUser.uid}/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`);
     await ref.put(file, { contentType: file.type });

@@ -27,7 +27,7 @@ function buildProperty(body, owner, existing = {}) {
     lat: existing.lat ?? loc.lat + (Math.random() - 0.5) / 80, lng: existing.lng ?? loc.lng + (Math.random() - 0.5) / 80,
     title: str(body.title, 120), description: str(body.description, 2000), photos, image: photos[0] || null,
     phone: str(body.phone || owner.phone, 16), landmark: loc.landmarks[0], palette: existing.palette || PALETTES[Math.floor(Math.random() * 4)],
-    source: 'owner', postedBy: 'Owner', ownerUid: owner.id, ownerName: owner.name, verified: Boolean(owner.phoneVerified),
+    source: 'owner', postedBy: 'Owner', ownerUid: owner.id, ownerName: owner.name, verified: Boolean(owner.phoneVerified || owner.emailVerified),
   };
   if (category === 'pg') {
     const rooms = (Array.isArray(body.rooms) ? body.rooms : []).slice(0, 4).map((r) => ({

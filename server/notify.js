@@ -8,7 +8,19 @@ const RESEND_KEY = process.env.RESEND_API_KEY || '';
 const FROM = process.env.ALERT_EMAIL_FROM || 'RentMeDaddy <onboarding@resend.dev>';
 const SITE = (process.env.PUBLIC_SITE_URL || 'https://rentmedaddy.vercel.app').replace(/\/$/, '');
 
-const channels = () => ({ email: Boolean(RESEND_KEY), push: Boolean(require('./auth').firebaseEnabled && process.env.FIREBASE_VAPID_KEY) });
+// Free alternative to Resend: any SMTP account, e.g. Gmail with an app password
+// (SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_USER=you@gmail.com, SMTP_PASS=<16-char app password>).
+const SMTP = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS;
+let transport = null;
+function smtp() {
+  if (!transport) {
+    const port = Number(process.env.SMTP_PORT) || 465;
+    transport = require('nodemailer').createTransport({ host: process.env.SMTP_HOST, port, secure: port === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+  }
+  return transport;
+}
+
+const channels = () => ({ email: Boolean(RESEND_KEY || SMTP), push: Boolean(require('./auth').firebaseEnabled && process.env.FIREBASE_VAPID_KEY) });
 const prefs = (u) => ({ email: u.notify?.email !== false, push: u.notify?.push !== false });
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -20,6 +32,10 @@ async function sendEmail(u, n) {
     <p style="color:#cfccd3;line-height:1.6;white-space:pre-line;margin:0 0 20px">${esc(n.body || '')}</p>
     <a href="${esc(link)}" style="display:inline-block;background:#e5132b;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">Open in RentMeDaddy</a>
     <p style="color:#6d6c75;font-size:12px;margin-top:26px">You're getting this because of your alerts or listings on RentMeDaddy. Turn off email in Account → Profile.</p></div>`;
+  if (!RESEND_KEY && SMTP) {
+    await smtp().sendMail({ from: process.env.ALERT_EMAIL_FROM || `RentMeDaddy <${process.env.SMTP_USER}>`, to: u.email, subject: n.title, html, text: `${n.title}\n\n${n.body || ''}\n\n${link}` });
+    return;
+  }
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: FROM, to: [u.email], subject: n.title, html, text: `${n.title}\n\n${n.body || ''}\n\n${link}` }),

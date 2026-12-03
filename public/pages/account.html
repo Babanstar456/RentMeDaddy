@@ -37,6 +37,9 @@
           <label class="field"><span class="label">Phone</span><input id="pPhone" type="tel" /></label>
           <div class="field"><span class="label">Account type</span><div class="seg" id="pRole"><button type="button" data-v="finder">Rent finder</button><button type="button" data-v="owner">Owner</button></div></div>
           <p class="fine" id="pEmail"></p>
+          <div class="field" id="emailVerify" hidden><span class="label">Verification <b id="eVerified"></b></span>
+            <p class="fine" id="eVerifyText">Confirm your email to get a “Verified” badge on your listings.</p>
+            <div class="otp"><button type="button" class="btn btn--ghost btn--sm" id="eSend">Send verification email</button><button type="button" class="btn btn--ghost btn--sm" id="eDone">I've clicked the link</button></div></div>
           <div class="field" id="phoneVerify"><span class="label">Phone verification <b id="pVerified"></b></span>
             <div class="otp"><input id="otpPhone" type="tel" placeholder="+91 98300 00000" /><button type="button" class="btn btn--ghost btn--sm" id="otpSend">Send OTP</button></div>
             <div class="otp" id="otpStep" hidden><input id="otpCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" /><button type="button" class="btn btn--crimson btn--sm" id="otpVerify">Verify</button></div>

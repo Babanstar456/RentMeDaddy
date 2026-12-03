@@ -88,7 +88,7 @@
   });
 
   // ---- photo upload (Firebase Storage)
-  auth.ready.then(() => { if (!auth.features.storage) $('#uploadField').hidden = true; });
+  auth.ready.then(() => { if (!auth.features.photos && !auth.features.storage) $('#uploadField').hidden = true; });
   $('#wFiles').addEventListener('change', async (e) => {
     const files = [...e.target.files].slice(0, 12);
     for (const f of files) {
