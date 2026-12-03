@@ -40,7 +40,7 @@ function loadLocal() {
 
 let firestore = null;
 function fsdb() {
-  if (!firestore) firestore = require('./firebase').admin().firestore();
+  if (!firestore) firestore = require('./firebase').firestore();
   return firestore;
 }
 

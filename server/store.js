@@ -52,9 +52,7 @@ function listen() {
 
 let ready;
 if (USE_FIRESTORE) {
-  const fb = require('./firebase').admin();
-  if (!fb) throw new Error('FIRESTORE=true needs GOOGLE_SERVICE_ACCOUNT_B64 in the environment.');
-  firestore = fb.firestore();
+  firestore = require('./firebase').firestore();
   // One full load, then live listeners stream only the changes (instead of re-reading
   // every collection on a timer), so reads scale with activity, not with traffic.
   ready = loadFirestore().then(listen).catch((e) => { console.error(`[store] Firestore load failed: ${e.message}`); });

@@ -11,4 +11,17 @@ function admin() {
   return fb;
 }
 
-module.exports = { admin };
+// Firestore for the configured database. A database created in the console as
+// "default" is not the special "(default)" one, so the id is configurable.
+let fsInstance = null;
+function firestore() {
+  if (fsInstance) return fsInstance;
+  const fb = admin();
+  if (!fb) throw new Error('Firestore needs GOOGLE_SERVICE_ACCOUNT_B64.');
+  const { getFirestore } = require('firebase-admin/firestore');
+  const dbId = process.env.FIRESTORE_DATABASE_ID || '(default)';
+  fsInstance = dbId === '(default)' ? getFirestore(fb.app()) : getFirestore(fb.app(), dbId);
+  return fsInstance;
+}
+
+module.exports = { admin, firestore };
