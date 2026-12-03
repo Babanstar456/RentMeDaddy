@@ -10,7 +10,10 @@ const FB = {
   authDomain: process.env.FIREBASE_AUTH_DOMAIN || '',
   projectId: process.env.FIREBASE_PROJECT_ID || googleServiceAccount()?.project_id || '',
   appId: process.env.FIREBASE_APP_ID || '',
+  storageBucket: process.env.FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || '',
 };
+const VAPID_KEY = process.env.FIREBASE_VAPID_KEY || '';
 const firebaseEnabled = Boolean(FB.apiKey && FB.appId && googleServiceAccount());
 const devLoginEnabled = !firebaseEnabled && process.env.NODE_ENV !== 'production';
 const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
@@ -44,7 +47,7 @@ async function identify(req) {
     }
     if (!adminAuth) return null;
     const d = await adminAuth.verifyIdToken(token);
-    return { uid: d.uid, email: d.email || '', name: d.name || '', picture: d.picture || '', provider: d.firebase?.sign_in_provider };
+    return { uid: d.uid, email: d.email || '', name: d.name || '', picture: d.picture || '', provider: d.firebase?.sign_in_provider, phoneNumber: d.phone_number || '' };
   } catch {
     return null;
   }
@@ -59,6 +62,7 @@ function upsertUser(id) {
 async function optional(req, _res, next) {
   const id = await identify(req);
   req.user = id ? upsertUser(id) : null;
+  if (req.user) req.tokenPhone = id.phoneNumber || '';
   next();
 }
 function required(req, res, next) {
@@ -72,7 +76,15 @@ function mount(app) {
   app.get('/api/config', (_req, res) => res.json({
     auth: firebaseEnabled ? 'firebase' : devLoginEnabled ? 'dev' : 'none',
     firebase: firebaseEnabled ? FB : null,
+    features: { push: Boolean(firebaseEnabled && VAPID_KEY), vapidKey: firebaseEnabled ? VAPID_KEY : '', storage: Boolean(firebaseEnabled && FB.storageBucket), phone: firebaseEnabled },
   }));
+
+  // Firebase phone OTP: the client links a phone number to the account, then the
+  // server trusts the phone_number claim inside the verified ID token.
+  app.post('/api/me/verify-phone', required, (req, res) => {
+    if (!req.tokenPhone) return res.status(400).json({ error: 'Phone not verified yet. Complete the OTP step first.' });
+    res.json(store.update('users', req.user.id, { phone: req.tokenPhone, phoneVerified: true }));
+  });
 
   app.post('/api/auth/dev', (req, res) => {
     if (!devLoginEnabled) return res.status(404).json({ error: 'Developer login is disabled.' });

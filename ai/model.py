@@ -26,11 +26,44 @@ SAMPLES_PER_MODE = 9000
 # Model groups: residential rent/buy, PG beds, commercial rent/buy.
 GROUPS = (("rent", 7), ("buy", 11), ("pg", 13), ("comm_rent", 17), ("comm_buy", 19))
 
+# Real asking prices recorded by the Node server (server/history.js).
+HISTORY_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "history", "snapshots.jsonl")
+MIN_REAL_ROWS = 60      # per model group, before real data is blended in
+REAL_ROW_WEIGHT = 3     # each real listing counts as this many simulated ones
+
+
+def load_real_rows():
+    """Latest snapshot per listing, grouped by model group (rent, buy, comm_rent, comm_buy)."""
+    import json
+    latest = {}
+    try:
+        with open(HISTORY_PATH, "r", encoding="utf-8") as fh:
+            for line in fh:
+                if line.strip():
+                    s = json.loads(line)
+                    if s.get("cat") != "pg" and s.get("rate") and s.get("sqft"):
+                        if s["id"] not in latest or s["d"] > latest[s["id"]]["d"]:
+                            latest[s["id"]] = s
+    except FileNotFoundError:
+        return {}
+    groups = {}
+    for s in latest.values():
+        g = ("comm_" if s["cat"] == "commercial" else "") + s["mode"]
+        groups.setdefault(g, []).append(s)
+    return groups
+
+
+def real_fingerprint(groups) -> str:
+    # Retrain when a group crosses the threshold or grows by ~50 rows.
+    return "r" + "-".join("{}{}".format(g, len(groups.get(g, [])) // 50) for g in ("rent", "buy", "comm_rent", "comm_buy")
+                          if len(groups.get(g, [])) >= MIN_REAL_ROWS)
+
 
 class PriceModel:
     def __init__(self):
         self.localities = {l["id"]: l for l in load_localities()}
         self.colleges = load_colleges()
+        self.real_rows = load_real_rows()
         self.models = {}
         self.metrics = {}
         self._load_or_train()
@@ -60,11 +93,31 @@ class PriceModel:
                 target = true_rate(loc, prop, mode, rng)
             X.append(self._row(loc, prop, mode))
             y.append(math.log(target))
-        return np.array(X), np.array(y)
+        real = self.real_rows.get(mode, [])
+        if len(real) >= MIN_REAL_ROWS:
+            added = 0
+            for s in real:
+                loc = self.localities.get(s["loc"])
+                if not loc or s["rate"] <= 0:
+                    continue
+                prop = {"bhk": s.get("bhk") or 2, "sqft": s["sqft"], "floor": s.get("floor") or 1,
+                        "total_floors": s.get("total_floors") or 4, "age": s.get("age") or 5,
+                        "furnishing": s.get("furnishing") or "semi", "amenities": s.get("amenities") or [],
+                        "ctype": s.get("ctype") or "office", "parking": "parking" in (s.get("amenities") or [])}
+                row, target = self._row(loc, prop, mode), math.log(s["rate"])
+                for _ in range(REAL_ROW_WEIGHT):
+                    X.append(row)
+                    y.append(target)
+                added += 1
+            self.metrics.setdefault("real_rows", {})[mode] = added
+        # Shuffle so the held-out test split mixes real and simulated rows.
+        idx = np.random.RandomState(seed).permutation(len(X))
+        return np.array(X)[idx], np.array(y)[idx]
 
     def _train(self):
         from sklearn.ensemble import GradientBoostingRegressor  # training only; serving can run on numpy alone
         t0 = time.time()
+        self.metrics = {}
         for mode, seed in GROUPS:
             X, y = self._dataset(mode, seed)
             split = int(len(X) * 0.85)
@@ -86,10 +139,13 @@ class PriceModel:
     def _load_or_train(self):
         """Prefer the compact numpy export (works without scikit-learn, e.g. on Vercel);
         retrain with scikit-learn when the data has changed."""
-        fp = data_fingerprint() + "-v2"
+        base = data_fingerprint() + "-v2"
+        fp = base + "|" + real_fingerprint(self.real_rows)
         if os.path.exists(compact.COMPACT_PATH):
             models, cfp, metrics = compact.load()
-            if cfp == fp:
+            # Without local history (e.g. on Vercel) any export of the same base data is current.
+            same = cfp == fp or (not os.path.exists(HISTORY_PATH) and cfp.split("|")[0] == base)
+            if same:
                 self.models, self.metrics = models, metrics
                 return
         try:

@@ -17,6 +17,14 @@ const { localities, byId } = require('../data');
 const TOKEN = process.env.APIFY_TOKEN || '';
 const ACTOR = process.env.MB_ACTOR || 'memo23/magicbricks-property-scraper';
 const MAX_ITEMS = Number(process.env.MB_MAX_ITEMS) || 150;
+// Per-locality mode: ~PER_LOCALITY_ITEMS listings from each of the 20 tracked localities per mode.
+// Cost guide (memo23 actor, free plan): roughly $0.0015 per listing, so 20 localities x 10 x 2 modes ≈ $0.60 a run.
+const PER_LOCALITY = String(process.env.MB_PER_LOCALITY).toLowerCase() === 'true';
+const PER_LOCALITY_ITEMS = Math.min(Math.max(Number(process.env.MB_PER_LOCALITY_ITEMS) || 10, 1), 50);
+// MagicBricks' own spelling of our localities.
+const MB_LOCALITY_NAMES = ['Salt Lake City', 'New Town', 'Rajarhat', 'Park Street', 'Chowringhee', 'Alipore', 'Ballygunge',
+  'Southern Avenue', 'Bhawanipore', 'Prince Anwar Shah Road', 'Eastern Metropolitan Bypass', 'Tollygunge', 'Jadavpur',
+  'Behala', 'Garia', 'Joka', 'Dum Dum', 'Madhyamgram', 'Barasat', 'Howrah'];
 // Between 1 hour and 20 days: setInterval can't exceed ~24.8 days (2^31-1 ms) and
 // silently fires every 1 ms if it does, which would hammer the paid Apify API.
 const REFRESH_HOURS = Math.min(Math.max(Number(process.env.MB_REFRESH_HOURS) || 12, 1), 480);
@@ -50,6 +58,11 @@ function actorInput(mode, kind = 'residential') {
   }
   const proxy = { useApifyProxy: true, apifyProxyGroups: ['RESIDENTIAL'], apifyProxyCountry: 'IN' };
   if (ACTOR === 'memo23/magicbricks-property-scraper') {
+    // MB_PER_LOCALITY=true: one search per tracked locality (wider coverage, more Apify credit).
+    if (PER_LOCALITY) {
+      return { city: 'Kolkata', transactionType: mode === 'buy' ? 'sale' : 'rent', localities: MB_LOCALITY_NAMES,
+        maxItemsPerSearch: PER_LOCALITY_ITEMS, maxItems: PER_LOCALITY_ITEMS * MB_LOCALITY_NAMES.length, scrapeDetails: false, proxy };
+    }
     return { city: 'Kolkata', transactionType: mode === 'buy' ? 'sale' : 'rent', maxItems: MAX_ITEMS,
       maxItemsPerSearch: MAX_ITEMS, scrapeDetails: false, proxy };
   }

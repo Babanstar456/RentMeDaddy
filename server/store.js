@@ -36,12 +36,28 @@ async function loadFirestore() {
   loadedAt = Date.now();
 }
 
+let listening = false;
+function listen() {
+  for (const c of COLLECTIONS) {
+    firestore.collection(c).onSnapshot((snap) => {
+      snap.docChanges().forEach((ch) => {
+        if (ch.type === 'removed') delete db[c][ch.doc.id];
+        else db[c][ch.doc.id] = ch.doc.data();
+      });
+      loadedAt = Date.now();
+    }, (e) => { console.warn(`[store] listener ${c} stopped: ${e.message}`); listening = false; });
+  }
+  listening = true;
+}
+
 let ready;
 if (USE_FIRESTORE) {
   const fb = require('./firebase').admin();
   if (!fb) throw new Error('FIRESTORE=true needs GOOGLE_SERVICE_ACCOUNT_B64 in the environment.');
   firestore = fb.firestore();
-  ready = loadFirestore().catch((e) => { console.error(`[store] Firestore load failed: ${e.message}`); });
+  // One full load, then live listeners stream only the changes (instead of re-reading
+  // every collection on a timer), so reads scale with activity, not with traffic.
+  ready = loadFirestore().then(listen).catch((e) => { console.error(`[store] Firestore load failed: ${e.message}`); });
 } else {
   loadFile();
   ready = Promise.resolve();
@@ -75,7 +91,7 @@ module.exports = {
   /** On serverless, other instances write too: reload the cache if it's older than maxAgeMs. */
   async sync(maxAgeMs = 15000) {
     await ready;
-    if (firestore && Date.now() - loadedAt > maxAgeMs) await loadFirestore().catch(() => {});
+    if (firestore && !listening && Date.now() - loadedAt > maxAgeMs) await loadFirestore().catch(() => {});
   },
   get: (col, id) => db[col][id] || null,
   all: (col) => Object.values(db[col]),

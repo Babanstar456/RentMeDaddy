@@ -1,7 +1,7 @@
 /* One locality: AI review summary, aspect scores, paginated reviews, write a review. */
 (() => {
   'use strict';
-  const { $, $$, esc, api, auth, toast, pager, ago, homesUrl } = window.RMD;
+  const { $, $$, esc, api, auth, toast, pager, ago, homesUrl, sparkline, money } = window.RMD;
   const id = decodeURIComponent(location.pathname.split('/').pop() || '');
   let page = 1, rating = 0;
 
@@ -36,6 +36,17 @@
     pager($('#reviewPager'), { page: d.page, totalPages: Math.ceil(d.total / d.pageSize), total: d.total, label: 'reviews', onPage: (n) => { page = n; reviews(); } });
   }
   reviews();
+
+  Promise.all(['rent', 'buy'].map((mode) => api(`/api/trends?locality=${encodeURIComponent(id)}&mode=${mode}`).catch(() => null))).then(([rent, buy]) => {
+    const block = (t, label) => {
+      if (!t || !t.weeks.length) return `<div class="trend-col"><b>${label}</b><p class="fine">No real listings tracked yet.</p></div>`;
+      const last = t.weeks[t.weeks.length - 1];
+      return `<div class="trend-col"><b>${label}</b><p class="trend-now">${esc(money(last.median, t.mode))}<small> ${esc(t.unit)}</small></p>
+        ${t.weeks.length > 1 ? `<div class="trend">${sparkline(t.weeks)}<span class="${t.changePct > 0 ? 'up' : 'down'}">${t.changePct != null ? `${t.changePct > 0 ? '▲' : '▼'} ${Math.abs(t.changePct)}%` : ''}</span></div>` : ''}
+        <p class="fine">Median of ${last.count} live listings this week · tracking since ${esc(t.since)}</p></div>`;
+    };
+    $('#trendBox').innerHTML = block(rent, 'Rent') + block(buy, 'Buy');
+  });
 
   $('#stars').addEventListener('click', (e) => {
     const b = e.target.closest('[data-r]'); if (!b) return;

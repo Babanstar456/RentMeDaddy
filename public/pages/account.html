@@ -37,6 +37,16 @@
           <label class="field"><span class="label">Phone</span><input id="pPhone" type="tel" /></label>
           <div class="field"><span class="label">Account type</span><div class="seg" id="pRole"><button type="button" data-v="finder">Rent finder</button><button type="button" data-v="owner">Owner</button></div></div>
           <p class="fine" id="pEmail"></p>
+          <div class="field" id="phoneVerify"><span class="label">Phone verification <b id="pVerified"></b></span>
+            <div class="otp"><input id="otpPhone" type="tel" placeholder="+91 98300 00000" /><button type="button" class="btn btn--ghost btn--sm" id="otpSend">Send OTP</button></div>
+            <div class="otp" id="otpStep" hidden><input id="otpCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" /><button type="button" class="btn btn--crimson btn--sm" id="otpVerify">Verify</button></div>
+            <div id="recaptcha"></div>
+            <p class="fine">Verified owners get a “Verified” badge on their listings.</p></div>
+          <div class="field"><span class="label">Alert delivery</span>
+            <label class="switch"><input type="checkbox" id="nEmail" checked /><span>Email</span></label>
+            <label class="switch"><input type="checkbox" id="nPush" checked /><span>Push notifications</span></label>
+            <button type="button" class="btn btn--ghost btn--sm" id="pushHere">Enable push on this device</button>
+            <p class="fine" id="nAvail"></p></div>
           <div class="answer__actions"><button class="btn btn--crimson" type="submit">Save</button><button type="button" class="btn btn--ghost" id="signOut">Sign out</button></div>
         </form>
       </div>

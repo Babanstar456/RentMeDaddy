@@ -5,6 +5,7 @@ const ai = require('./aiClient');
 const alerts = require('./alerts');
 const { byId, colleges } = require('./data');
 const { nearestCollege } = require('./samples');
+const llm = require('./llm');
 
 const STAGES = ['new', 'contacted', 'visit', 'negotiation', 'won', 'lost'];
 const STAGE_LABEL = { new: 'New', contacted: 'Contacted', visit: 'Visit scheduled', negotiation: 'Negotiation', won: 'Booked / closed', lost: 'Lost' };
@@ -26,7 +27,7 @@ function buildProperty(body, owner, existing = {}) {
     lat: existing.lat ?? loc.lat + (Math.random() - 0.5) / 80, lng: existing.lng ?? loc.lng + (Math.random() - 0.5) / 80,
     title: str(body.title, 120), description: str(body.description, 2000), photos, image: photos[0] || null,
     phone: str(body.phone || owner.phone, 16), landmark: loc.landmarks[0], palette: existing.palette || PALETTES[Math.floor(Math.random() * 4)],
-    source: 'owner', postedBy: 'Owner', ownerUid: owner.id, ownerName: owner.name, verified: false,
+    source: 'owner', postedBy: 'Owner', ownerUid: owner.id, ownerName: owner.name, verified: Boolean(owner.phoneVerified),
   };
   if (category === 'pg') {
     const rooms = (Array.isArray(body.rooms) ? body.rooms : []).slice(0, 4).map((r) => ({
@@ -105,7 +106,11 @@ function mount(app, { required, ownerOnly, getListings, onListingChanged, getVer
     try {
       const p = req.body.property || {};
       const loc = byId[p.locality];
-      res.json(await ai.call('/assist/listing', { property: { ...p, lat: p.lat || loc?.lat, lng: p.lng || loc?.lng } }));
+      const out = await ai.call('/assist/listing', { property: { ...p, lat: p.lat || loc?.lat, lng: p.lng || loc?.lng } });
+      const lang = ['en', 'bn', 'hinglish'].includes(req.body.lang) ? req.body.lang : 'en';
+      const written = loc ? await llm.writeListing(p, { name: loc.name, tagline: loc.tagline, landmarks: loc.landmarks, scores: loc.scores }, lang) : null;
+      if (written) out.generated = { ...written, by: 'claude' };
+      res.json(out);
     } catch (e) { res.status(e.status || 503).json({ error: e.message }); }
   });
 
@@ -177,6 +182,16 @@ function mount(app, { required, ownerOnly, getListings, onListingChanged, getVer
         link: '/account?tab=enquiries' });
     }
     res.json(store.update('leads', lead.id, patch));
+  });
+
+  // On-demand AI reply draft in the owner's chosen language (Claude when configured).
+  app.post('/api/owner/leads/:id/reply', ownerOnly, async (req, res) => {
+    const lead = store.get('leads', req.params.id);
+    if (!lead || lead.ownerUid !== req.user.id) return res.status(404).json({ error: 'Lead not found' });
+    const lang = ['en', 'bn', 'hinglish'].includes(req.body.lang) ? req.body.lang : 'en';
+    const listing = findListing(lead.listingId) || { title: lead.listingTitle };
+    const text = await llm.draftLeadReply(lead, listing, lang);
+    res.json({ reply: text || lead.ai?.reply || '', by: text ? 'claude' : 'template', lang });
   });
 
   app.get('/api/owner/stats', ownerOnly, (req, res) => {

@@ -164,6 +164,15 @@
   const GENDER = { boys: 'Boys', girls: 'Girls', coed: 'Co-ed' };
   const FOOD = { veg: 'Veg meals', nonveg: 'Veg + non-veg meals', none: 'No food' };
   const shortlist = new Set();
+  // Compare tray (up to 3 listings, per browser).
+  const compare = new Set((() => { try { return JSON.parse(localStorage.getItem('rmd-compare') || '[]'); } catch { return []; } })());
+  const saveCompare = () => { try { localStorage.setItem('rmd-compare', JSON.stringify([...compare])); } catch { /* ignore */ } renderCompareTray(); };
+  function renderCompareTray() {
+    let tray = document.getElementById('compareTray');
+    if (!compare.size) { if (tray) tray.remove(); return; }
+    if (!tray) { tray = document.createElement('div'); tray.id = 'compareTray'; tray.className = 'compare-tray'; document.body.appendChild(tray); }
+    tray.innerHTML = `<span><b>${compare.size}</b> of 3 to compare</span><a class="btn btn--crimson btn--sm" href="/compare?ids=${[...compare].map(encodeURIComponent).join(',')}">Compare →</a><button type="button" class="link-btn" data-compare-clear>Clear</button>`;
+  }
   const heart = (id) => `<span class="heart ${shortlist.has(id) ? 'is-on' : ''}" role="button" tabindex="0" aria-label="Shortlist" data-heart="${esc(id)}">♥</span>`;
 
   function cardHTML(l) {
@@ -191,7 +200,7 @@
     return `<a class="card" href="/listing/${encodeURIComponent(l.id)}">
       <div class="card__art">
         ${l.image ? `<img src="${esc(l.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${houseArt(l)}
-        ${badge(l.ai)}${heart(l.id)}
+        ${badge(l.ai)}${heart(l.id)}<span class="cmp ${compare.has(l.id) ? 'is-on' : ''}" role="button" tabindex="0" data-compare="${esc(l.id)}" aria-label="Add to compare">⇄</span>
         <div class="card__over"><span class="card__price">${priceTag}</span><span class="card__posted">${l.postedDaysAgo === 0 ? 'Today' : (l.postedDaysAgo ?? 0) + 'd ago'} · ${esc(l.postedBy)}</span></div>
       </div>
       <div class="card__body">
@@ -270,12 +279,13 @@
   // ------------------------------------------------------------------ auth (Firebase or developer login)
   const loadScript = (src) => new Promise((ok, fail) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = fail; document.head.appendChild(t); });
   const FB_SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
-  const auth = { mode: 'none', user: null, fb: null };
+  const auth = { mode: 'none', user: null, fb: null, features: {} };
   const devToken = { get() { try { return localStorage.getItem('rmd-dev-token'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('rmd-dev-token', v) : localStorage.removeItem('rmd-dev-token'); } catch { /* ignore */ } } };
   auth.ready = (async () => {
     try {
       const cfg = await (await fetch('/api/config')).json();
       auth.mode = cfg.auth;
+      auth.features = cfg.features || {};
       if (cfg.auth === 'firebase') {
         await loadScript(FB_SDK + 'firebase-app-compat.js');
         await loadScript(FB_SDK + 'firebase-auth-compat.js');
@@ -313,23 +323,26 @@
     const u = auth.user;
     el.innerHTML = `<div class="bell"><button type="button" class="bell__btn" aria-label="Notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="bell__count" hidden></b></button>
         <div class="bell__panel" hidden><div class="bell__head"><span class="eyebrow">Notifications</span><button type="button" class="link-btn" data-readall>Mark all read</button></div><div class="bell__list"></div><a class="bell__all" href="/account?tab=notifications">All notifications →</a></div></div>
-      <div class="acct"><button type="button" class="acct__btn" aria-label="Account">${esc((u.name || u.email || '?')[0].toUpperCase())}</button>
+      <div class="acct"><button type="button" class="acct__btn" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false"><span class="acct__avatar">${esc((u.name || u.email || '?')[0].toUpperCase())}</span><span class="acct__name">${esc((u.name || '').split(' ')[0] || 'Account')}</span><span class="acct__caret" aria-hidden="true">▾</span></button>
         <div class="acct__menu" hidden><p class="acct__who"><b>${esc(u.name || 'You')}</b><small>${esc(u.email || '')} · ${u.role === 'owner' ? 'Owner' : 'Rent finder'}</small></p>
           <a href="/account">My account</a><a href="/account?tab=alerts">My alerts</a><a href="/account?tab=shortlist">Shortlist</a>
           ${u.role === 'owner' ? '<a href="/owner">Owner CRM</a><a href="/post">Post property</a>' : '<a href="/account?tab=profile">Become an owner</a>'}
           <button type="button" data-signout>Sign out</button></div></div>`;
     const bell = $('.bell', el), panel = $('.bell__panel', el), acct = $('.acct__menu', el);
     $('.bell__btn', el).addEventListener('click', async (e) => {
-      e.stopPropagation(); acct.hidden = true; panel.hidden = !panel.hidden;
+      e.stopPropagation(); setAcct(false); panel.hidden = !panel.hidden;
       if (!panel.hidden) {
         const r = await api('/api/me/notifications?pageSize=6');
         $('.bell__list', el).innerHTML = r.results.length ? r.results.map((n) => `<a class="notif ${n.read ? '' : 'is-unread'}" href="${esc(n.link || '/account?tab=notifications')}"><b>${esc(n.title)}</b><span>${esc(n.body || '').replace(/\n/g, '<br>')}</span><small>${esc(ago(n.createdAt))}</small></a>`).join('') : '<p class="fine" style="padding:14px">No notifications yet. Save a search with “Alert me” to get matches here.</p>';
       }
     });
     $('[data-readall]', el).addEventListener('click', async () => { await api('/api/me/notifications/read', {}); pollNotifs(); $$('.notif', el).forEach((n) => n.classList.remove('is-unread')); });
-    $('.acct__btn', el).addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = true; acct.hidden = !acct.hidden; });
+    const acctBtn = $('.acct__btn', el);
+    const setAcct = (open) => { acct.hidden = !open; acctBtn.setAttribute('aria-expanded', open); acctBtn.classList.toggle('is-open', open); };
+    acctBtn.addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = true; setAcct(acct.hidden); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setAcct(false); panel.hidden = true; } });
     $('[data-signout]', el).addEventListener('click', auth.signOut);
-    document.addEventListener('click', (e) => { if (!bell.contains(e.target)) panel.hidden = true; if (!$('.acct', el).contains(e.target)) acct.hidden = true; });
+    document.addEventListener('click', (e) => { if (!bell.contains(e.target)) panel.hidden = true; if (!$('.acct', el).contains(e.target)) setAcct(false); });
     pollNotifs();
     setInterval(pollNotifs, 45000);
   }
@@ -407,6 +420,13 @@
       return path + (q.toString() ? '?' + q : '');
     };
     let state = readUrl();
+    let view = 'list', lastResults = [];
+    const viewSeg = $('#viewToggle');
+    if (viewSeg) seg(viewSeg, 'list', (v) => {
+      view = v;
+      $('#grid').hidden = v === 'map'; $('#resultsMap').hidden = v !== 'map';
+      if (v === 'map') resultsMap($('#resultsMap'), lastResults);
+    });
     const sync = () => { fields.forEach((f) => ctl[f.key].set(state[f.key])); const pp = $('#fPerPage'); if (pp) pp.value = state.pageSize; };
     function change() { fields.forEach((f) => { state[f.key] = ctl[f.key].get(); }); state.page = 1; load({ push: true }); }
     const pp = $('#fPerPage'); if (pp) pp.addEventListener('change', () => { state.pageSize = pp.value; state.page = 1; load({ push: true }); });
@@ -420,6 +440,8 @@
         const d = await api('/api/listings?' + q);
         const totalPages = Math.max(Math.ceil(d.total / d.pageSize), 1);
         grid.innerHTML = d.total ? d.results.map(cardHTML).join('') : '<p class="empty">Nothing matches yet. Loosen a filter, or tap “Alert me” and we’ll tell you when something does.</p>';
+        lastResults = d.results;
+        if (view === 'map') resultsMap($('#resultsMap'), lastResults);
         const from = (d.page - 1) * d.pageSize + 1, to = Math.min(d.page * d.pageSize, d.total);
         $('#resultsMeta').innerHTML = `<b>${d.total}</b> ${category === 'pg' ? 'PGs & hostels' : 'spaces'}${d.total ? ` · showing ${from}–${to}` : ''}${d.median ? ` · median ${esc(category === 'pg' ? inr(d.median) + '/bed' : money(d.median, state.mode || 'rent'))}` : ''} · ${d.source === 'magicbricks' ? 'live from MagicBricks + owners' : 'owner & sample listings'}`;
         pager($('#pager'), { page: d.page, totalPages, total: d.total, label: 'results', href: (n) => urlFor({ ...state, page: n }),
@@ -435,7 +457,88 @@
     return { get state() { return state; }, set(patch) { state = { ...state, ...patch, page: 1 }; sync(); load({ push: true }); } };
   }
 
+  // ------------------------------------------------------------------ compare tray events
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-compare]');
+    if (c) {
+      e.preventDefault(); e.stopPropagation();
+      const id = c.dataset.compare;
+      if (compare.has(id)) compare.delete(id);
+      else if (compare.size >= 3) { toast('You can compare up to 3 at a time.'); return; }
+      else compare.add(id);
+      $$(`[data-compare="${CSS.escape(id)}"]`).forEach((x) => x.classList.toggle('is-on', compare.has(id)));
+      saveCompare();
+      return;
+    }
+    if (e.target.closest('[data-compare-clear]')) { compare.clear(); $$('[data-compare].is-on').forEach((x) => x.classList.remove('is-on')); saveCompare(); }
+  });
+  renderCompareTray();
+
+  // ------------------------------------------------------------------ Firebase extras (loaded on demand)
+  async function firebaseExtra(name) { // 'storage' | 'messaging'
+    await auth.ready;
+    if (auth.mode !== 'firebase') throw new Error('Firebase is not configured on this site.');
+    if (!window.firebase[name]) await loadScript(FB_SDK + `firebase-${name}-compat.js`);
+    return window.firebase[name]();
+  }
+  async function enablePush() {
+    await auth.require('Sign in to get push alerts.');
+    if (!auth.features.push) throw new Error('Push alerts are not set up on this site yet.');
+    if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('This browser does not support push notifications.');
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications were not allowed.');
+    const reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    const messaging = await firebaseExtra('messaging');
+    const token = await messaging.getToken({ vapidKey: auth.features.vapidKey, serviceWorkerRegistration: reg });
+    await api('/api/me/push-token', { token });
+    return true;
+  }
+  async function uploadPhoto(file, folder = 'listings') {
+    if (!auth.features.storage) throw new Error('Photo upload is not set up on this site yet. Paste image links instead.');
+    const u = await auth.require('Sign in to upload photos.');
+    if (!/^image\//.test(file.type)) throw new Error('Only images can be uploaded.');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Each photo must be under 8 MB.');
+    const storage = await firebaseExtra('storage');
+    const ref = storage.ref(`${folder}/${auth.fb.currentUser.uid}/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`);
+    await ref.put(file, { contentType: file.type });
+    return ref.getDownloadURL();
+  }
+
+  // ------------------------------------------------------------------ results map (Mappls)
+  let mapInst = null, mapMarkers = [];
+  function resultsMap(el, listings) {
+    if (typeof window.mappls === 'undefined') { el.innerHTML = '<p class="empty">Map unavailable (MAPPLS_API_KEY not set).</p>'; return; }
+    const pts = listings.filter((l) => l.lat && l.lng);
+    const draw = () => {
+      mapMarkers.forEach((m) => { try { window.mappls.remove({ map: mapInst, layer: m }); } catch { /* gone */ } });
+      mapMarkers = pts.map((l) => {
+        const price = l.fromPrice ?? l.price;
+        const label = l.category === 'pg' ? `₹${Math.round(price / 100) / 10}k` : money(price, l.mode).replace('₹', '₹');
+        const cls = l.ai ? verdictCls(l.ai.verdict) : '';
+        return new window.mappls.Marker({ map: mapInst, position: { lat: l.lat, lng: l.lng },
+          html: `<div class="mprice ${cls}">${esc(label)}</div>`, width: 70, height: 28,
+          popupHtml: `<div class="mpop"><h4>${esc(l.title)}</h4><p>${esc(l.localityName)} · ${esc(money(price, l.mode))}${l.category === 'pg' ? '/bed' : ''}${l.ai ? ` · <b>${esc(l.ai.verdict)}</b>` : ''}</p><p><a href="/listing/${encodeURIComponent(l.id)}">Open listing →</a></p></div>` });
+      });
+    };
+    if (!mapInst || !document.body.contains(mapInst.__el)) {
+      el.innerHTML = '';
+      const c = pts[0] || { lat: 22.565, lng: 88.39 };
+      mapInst = new window.mappls.Map(el.id, { center: { lat: c.lat, lng: c.lng }, zoom: 11, scrollwheel: false });
+      mapInst.__el = el;
+      mapInst.addListener('load', draw);
+    } else draw();
+  }
+
+  // ------------------------------------------------------------------ sparkline for price trends
+  function sparkline(points, { w = 280, h = 60 } = {}) {
+    if (!points || points.length < 2) return '';
+    const vals = points.map((p) => p.median);
+    const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+    const xy = vals.map((v, i) => `${(i / (vals.length - 1)) * (w - 8) + 4},${h - 6 - ((v - lo) / span) * (h - 12)}`);
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="2"/>${xy.map((p) => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="2.5" fill="currentColor"/>`).join('')}</svg>`;
+  }
+
   window.RMD = {
+    compare, firebaseExtra, enablePush, uploadPhoto, resultsMap, sparkline,
     auth, alertMe, recent, searchPage, ago, CTYPE, GENDER, FOOD, isShortlisted: (id) => shortlist.has(id),
     $, $$, esc, inr, short, money, perMonth, api, toast, seg,
     TYPICAL_SQFT, BUDGET, MAX_OPTS, sliderToBudget, budgetToSlider, maxOptionFor,

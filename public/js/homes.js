@@ -1,7 +1,8 @@
 /* Homes: filters + server-side pagination, all state in the URL. */
 (() => {
   'use strict';
-  const { $, $$, esc, money, api, seg, MAX_OPTS, prefs, savePrefs, pager, cardHTML, alertMe } = window.RMD;
+  const { $, $$, esc, money, api, seg, MAX_OPTS, prefs, savePrefs, pager, cardHTML, alertMe, resultsMap } = window.RMD;
+  let view = 'list', lastResults = [];
   const FIELDS = { localities: '#fLocality', bhk: '#fBhk', maxPrice: '#fMax', furnishing: '#fFurnish', verdict: '#fVerdict', sort: '#fSort', pageSize: '#fPerPage' };
 
   let state = readUrl();
@@ -55,6 +56,8 @@
       const data = await api('/api/listings?' + q);
       const totalPages = Math.max(Math.ceil(data.total / data.pageSize), 1);
       if (state.page > totalPages && data.total) { state.page = totalPages; return load({ push: false }); }
+      lastResults = data.results;
+      if (view === 'map') setTimeout(() => resultsMap($('#resultsMap'), lastResults));
       grid.innerHTML = data.total
         ? data.results.map(cardHTML).join('')
         : '<p class="empty">No homes match these filters. Try a higher max price or another locality.</p>';
@@ -85,6 +88,10 @@
       load({ push: true });
     });
     addEventListener('popstate', () => { state = readUrl(); syncControls(); load(); });
+    seg($('#viewToggle'), 'list', (v) => {
+      view = v; $('#grid').hidden = v === 'map'; $('#resultsMap').hidden = v !== 'map';
+      if (v === 'map') resultsMap($('#resultsMap'), lastResults);
+    });
     $('#alertBtn').addEventListener('click', () => {
       const c = { category: 'residential', mode: state.mode };
       ['localities', 'bhk', 'maxPrice', 'furnishing', 'verdict'].forEach((k) => { if (state[k]) c[k] = state[k]; });

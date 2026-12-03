@@ -11,6 +11,10 @@ const alerts = require('./alerts');
 const crm = require('./crm');
 const reviews = require('./reviews');
 const store = require('./store');
+const history = require('./history');
+const insights = require('./insights');
+const llm = require('./llm');
+const notify = require('./notify');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -38,14 +42,18 @@ app.use(async (req, res, next) => {
   const before = req.url;
   req.url = restoreVercelPath(req);
   req.originalUrl = req.url;
-  if (process.env.RMD_DEBUG_ROUTING !== 'false') { res.setHeader('x-rmd-url-in', encodeURI(before)); res.setHeader('x-rmd-url-out', encodeURI(req.url)); }
+  if (process.env.RMD_DEBUG_ROUTING === 'true') { res.setHeader('x-rmd-url-in', encodeURI(before)); res.setHeader('x-rmd-url-out', encodeURI(req.url)); }
   try { await ensureReady(); } catch (e) { console.error('[warm-up]', e); }
   next();
 });
 app.use(express.json({ limit: '300kb' }));
+require('./ratelimit').mount(app);
 app.use(['/layout.html', '/pages'], (_req, res) => res.status(404).end()); // templates aren't public pages
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: false, redirect: false }));
-pages.mount(app);
+pages.mount(app, {
+  listing: (id) => { const l = getListings().find((x) => x.id === id); return l ? { ...l, ai: verdicts[l.id] || null } : null; },
+  locality: (id) => byId[id] || null,
+});
 
 // ------------------------------------------------------------------ AI verdict cache
 // Every listing (homes, PGs, commercial) gets a fair-price verdict from the AI service.
@@ -90,6 +98,7 @@ async function warmVerdicts() {
 // After a MagicBricks refresh: verdicts, then alerts for new listings and price drops.
 async function onMagicbricksRefresh() {
   await warmVerdicts();
+  history.record(magicbricks.getLive()).then((n) => n && console.log(`[history] ${n} price snapshots recorded`)).catch((e) => console.warn(`[history] ${e.message}`));
   const prev = magicbricks.getPrevious();
   if (!prev.size) return; // first load: nothing to compare against
   const live = magicbricks.getLive();
@@ -103,6 +112,7 @@ async function onMagicbricksRefresh() {
 async function onListingChanged(p, { isNew, priceFrom }) {
   try { await scoreListings([p]); } catch { /* AI offline: verdict fills in on next warm-up */ }
   if (p.status !== 'active') return;
+  history.record([p]).catch(() => {});
   if (isNew) alerts.onNewListings([p]);
   if (priceFrom) alerts.onPriceDrops([{ listing: p, from: priceFrom }]);
 }
@@ -131,6 +141,18 @@ auth.mount(app);
 alerts.mount(app, { required: auth.required, getListings });
 crm.mount(app, { required: auth.required, ownerOnly: auth.ownerOnly, getListings, onListingChanged, getVerdicts });
 reviews.mount(app, { required: auth.required, optional: auth.optional });
+insights.mount(app, { getListings, getVerdicts, fairnessInput, optional: auth.optional });
+notify.mount(app, { required: auth.required });
+
+// Firebase Cloud Messaging service worker (must live at the site root).
+app.get('/firebase-messaging-sw.js', (_req, res) => {
+  const cfg = { apiKey: process.env.FIREBASE_API_KEY || '', authDomain: process.env.FIREBASE_AUTH_DOMAIN || '', projectId: process.env.FIREBASE_PROJECT_ID || '',
+    appId: process.env.FIREBASE_APP_ID || '', messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || '' };
+  res.type('application/javascript').set('Service-Worker-Allowed', '/').send(`importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+firebase.initializeApp(${JSON.stringify(cfg)});
+firebase.messaging();`);
+});
 
 app.get('/api/health', async (_req, res) => {
   let aiHealth = null;
@@ -154,6 +176,17 @@ app.get('/api/localities', (_req, res) => {
 });
 
 app.get('/api/colleges', (_req, res) => res.json(colleges));
+
+// Real price history (MagicBricks + owner listings): weekly medians per locality.
+app.get('/api/trends', async (req, res) => {
+  try {
+    const category = ['pg', 'commercial'].includes(req.query.category) ? req.query.category : 'residential';
+    const mode = category === 'pg' ? 'rent' : req.query.mode === 'buy' ? 'buy' : 'rent';
+    const locality = byId[req.query.locality] ? req.query.locality : '';
+    const [local, city] = await Promise.all([history.trends({ locality, category, mode }), locality ? history.trends({ category, mode }) : null]);
+    res.json({ ...local, city });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 
 app.get('/api/listings', auth.optional, (req, res) => {
   const c = parseCriteria(req.query);
@@ -200,7 +233,13 @@ app.get('/api/listings/:id', auth.optional, (req, res) => {
 });
 
 // AI proxies ------------------------------------------------------------
-for (const route of ['estimate', 'recommend', 'parse']) {
+app.post('/api/ai/parse', async (req, res) => {
+  const query = String(req.body.query || '').slice(0, 500);
+  const fromClaude = await llm.parseQuery(query);
+  if (fromClaude) return res.json(fromClaude);
+  try { res.json({ ...(await ai.call('/parse', { query })), source: 'rules' }); } catch (e) { aiError(res, e); }
+});
+for (const route of ['estimate', 'recommend']) {
   app.post(`/api/ai/${route}`, async (req, res) => {
     try { res.json(await ai.call(`/${route}`, req.body)); } catch (e) { aiError(res, e); }
   });

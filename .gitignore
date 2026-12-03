@@ -12,3 +12,4 @@ rentmedaddy-*.json
 .env.*
 data/db.json
 .vercel
+data/history/

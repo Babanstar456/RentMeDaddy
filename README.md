@@ -24,7 +24,15 @@ All configuration lives in **one `.env` file** at the repo root (gitignored, nev
 | `PORT`, `AI_URL`, `AI_AUTOSTART` | web port, AI service URL, and whether Node launches Python |
 | `APIFY_TOKEN`, `MB_ACTOR`, `MB_MAX_ITEMS`, `MB_REFRESH_HOURS`, `LISTINGS_SOURCE` | live MagicBricks listings (see below) |
 | `MAPPLS_API_KEY` | Mappls (MapmyIndia) Web SDK static key for the map. Whitelist your domain in the Mappls console |
-| `GOOGLE_CLOUD_PROJECT`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_B64` | GCP service account (base64 JSON). Read with `require('./server/config').googleServiceAccount()` |
+| `GOOGLE_CLOUD_PROJECT`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_B64` | Firebase Admin service account (base64 JSON): verifies sign-in tokens, Firestore, push |
+| `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID` | Firebase web app config: email/Google sign-in, phone OTP, photo uploads |
+| `FIRESTORE=true` | Store users, leads, alerts and price history in Firestore (required on Vercel) |
+| `FIREBASE_VAPID_KEY` | Web push certificate key, which turns on push notifications |
+| `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | Claude for search understanding, listing copy and lead replies (English/Bengali/Hinglish). Empty = rule-based |
+| `RESEND_API_KEY`, `ALERT_EMAIL_FROM` | Email delivery for alerts and leads |
+| `PUBLIC_SITE_URL` | Absolute links in emails, share links and SEO tags |
+| `MB_PER_LOCALITY`, `MB_PER_LOCALITY_ITEMS` | One MagicBricks search per locality (wider coverage, ~$0.60/run at 10 items) |
+| `RMD_DEBUG_ROUTING=true` | Adds routing debug headers on Vercel |
 | `MB_INPUT_TEMPLATE` (optional) | exact actor input JSON for other MagicBricks actors; placeholders `{{url}}`, `{{mode}}`, `{{maxItems}}` |
 
 ## Pages
@@ -42,6 +50,30 @@ All configuration lives in **one `.env` file** at the repo root (gitignored, nev
 Each page is a fragment in `public/pages/`, wrapped by `server/pages.js` in the shared `public/layout.html` (nav, footer, sticky budget bar). Front-end JS is `public/js/core.js` (shared helpers, pager, cards) plus one script per page. Budget, size and priorities follow the visitor across pages through localStorage.
 
 The design language is cinema-noir: ink, bone, crimson and gold, Bebas Neue with Instrument Serif italics, an oxblood film stage, and grain.
+
+## What renters and owners get
+
+- **AI fair-price verdict** on every listing, with **"Why this price?"**: what each feature (furnishing, floor, AC, meals…) adds to the price.
+- **Price trends** per locality from real listings (snapshots recorded on every refresh; see `data/history/`).
+- **Compare** up to 3 listings, **map view** on Homes / PG / Commercial, **commute estimates** to colleges and offices.
+- **Negotiation helper**, **share on WhatsApp**, shortlist, recently viewed.
+- **Alerts** for saved searches and price drops, in the app, by email (Resend) and as push notifications (FCM).
+- **Owners:** post free with AI pricing and an AI-written listing (Claude, in English / Bengali / Hinglish), photo upload (Firebase Storage), phone-OTP verified badge, CRM with AI-scored leads and reply drafts.
+
+## AI that learns from real prices
+
+The price models start from simulated data built on the locality bands, then blend in real asking prices as they accumulate: once a group (rent, buy, commercial rent, commercial buy) has 60+ real listings in `data/history/snapshots.jsonl`, retraining weights them 3x. Retrain locally with `npm run train:ai` (or just start the server: it retrains when the data changes), then commit `ai/models/compact.npz` so Vercel serves the new model.
+
+## Tests
+
+```bash
+npm test          # filters, alerts, commute estimates, rate limiting
+npm run test:ai   # search parser, lead scoring, review summaries
+```
+
+## Firebase rules
+
+`firebase/storage.rules` (owners upload photos only into their own folder, images ≤ 8 MB) and `firebase/firestore.rules` (no direct browser access; the server uses the Admin SDK). Paste them into the Firebase console, or deploy with `firebase deploy --only firestore:rules,storage`.
 
 ## Architecture
 

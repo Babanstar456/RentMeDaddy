@@ -190,7 +190,7 @@ def parse(query: str) -> Dict:
 
 
 COLLEGE_ALIASES = {
-    "ju": ["jadavpur university", "ju campus"], "presidency": ["presidency"], "cu": ["calcutta university", "college street"],
+    "ju": ["jadavpur university", "ju campus", "ju"], "presidency": ["presidency"], "cu": ["calcutta university", "college street"],
     "xaviers": ["xavier", "xaviers", "sxc"], "loreto": ["loreto"], "asutosh": ["asutosh"], "sskm": ["sskm", "pg hospital", "ipgmer"],
     "iim": ["iim", "iimc"], "iem": ["iem"], "techno": ["techno india", "techno main"], "heritage": ["heritage"],
     "amity": ["amity"], "snu": ["sister nivedita", "snu"], "nsec": ["nsec", "netaji subhash engineering"],

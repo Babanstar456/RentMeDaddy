@@ -146,6 +146,61 @@ def health():
     return {"status": "ok", "localities": len(MODEL.localities), "metrics": MODEL.metrics}
 
 
+@app.post("/explain")
+def explain(p: Property):
+    """What drives this home's fair price: re-price it with one feature changed at a time."""
+    loc = _loc(p.locality)
+    base = _prop_dict(p)
+    mm = _model_mode(p)
+    unit = 1 if p.category == "pg" else base["sqft"]
+    variants = []
+    if p.category == "pg":
+        if base.get("ac"):
+            variants.append(("AC room", dict(base, ac=False)))
+        if base.get("attached_bath"):
+            variants.append(("Attached bathroom", dict(base, attached_bath=False)))
+        if base.get("food") in ("veg", "nonveg"):
+            variants.append(("Meals included", dict(base, food="none")))
+        if base.get("occupancy") == "single":
+            variants.append(("Private (single) room", dict(base, occupancy="double")))
+        elif base.get("occupancy") in ("triple", "four"):
+            variants.append(("Shared by 3+", dict(base, occupancy="double")))
+        if base.get("college_km", 9) < 1.5:
+            variants.append(("Walking distance to campus", dict(base, college_km=4.0)))
+        if base.get("amenities"):
+            variants.append(("Amenities (Wi-Fi, CCTV…)", dict(base, amenities=[])))
+    else:
+        if base.get("furnishing") in ("semi", "full"):
+            variants.append(("{}-furnished".format("Fully" if base["furnishing"] == "full" else "Semi"), dict(base, furnishing="unfurnished")))
+        if base.get("floor", 0) >= 3:
+            variants.append(("Higher floor ({})".format(base["floor"]), dict(base, floor=1)))
+        elif base.get("floor", 1) == 0 and p.category == "commercial" and p.ctype in ("shop", "showroom"):
+            variants.append(("Ground-floor frontage", dict(base, floor=2)))
+        if base.get("age", 5) <= 3:
+            variants.append(("Newer building ({:g} yrs)".format(base["age"]), dict(base, age=12)))
+        elif base.get("age", 5) >= 15:
+            variants.append(("Older building ({:g} yrs)".format(base["age"]), dict(base, age=5)))
+        if base.get("amenities"):
+            variants.append(("Amenities ({})".format(", ".join(a.replace("_", " ") for a in base["amenities"][:3])), dict(base, amenities=[])))
+    items = [(p.locality, base)] + [(p.locality, v) for _, v in variants]
+    rates = MODEL.rates_batch(items, mm)
+    fair = rates[0]["p50"] * unit
+    factors = []
+    for (label, _), r in zip(variants, rates[1:]):
+        delta = fair - r["p50"] * unit
+        if abs(delta) >= max(fair * 0.01, 50):
+            factors.append({"label": label, "delta": round(delta, -2 if p.mode == "rent" else -4), "pct": round(delta / fair * 100, 1)})
+    factors.sort(key=lambda f: -abs(f["delta"]))
+    # Locality effect: the same home priced at the city's median locality band.
+    band = loc["rent" if p.category == "pg" else p.mode]
+    mids = sorted((l["rent" if p.category == "pg" else p.mode][0] * l["rent" if p.category == "pg" else p.mode][1]) ** 0.5 for l in MODEL.localities.values())
+    city_mid = mids[len(mids) // 2]
+    loc_mid = (band[0] * band[1]) ** 0.5
+    return {"fair": round(fair, -2 if p.mode == "rent" else -4), "unit": "per bed" if p.category == "pg" else ("per month" if p.mode == "rent" else "total"),
+            "factors": factors[:5],
+            "locality": {"name": loc["name"], "vs_city_pct": round((loc_mid / city_mid - 1) * 100)}}
+
+
 @app.post("/estimate")
 def estimate(p: Property):
     loc = _loc(p.locality)

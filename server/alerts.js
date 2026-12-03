@@ -20,7 +20,9 @@ function searchLink(raw) {
 }
 
 function notify(uid, n) {
-  return store.insert('notifications', { id: store.newId('n_'), uid, read: false, ...n });
+  const doc = store.insert('notifications', { id: store.newId('n_'), uid, read: false, ...n });
+  require('./notify').deliver(doc); // email / push, per the user's settings
+  return doc;
 }
 
 function label(l) {

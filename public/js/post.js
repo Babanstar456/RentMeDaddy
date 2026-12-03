@@ -1,7 +1,7 @@
 /* Post property wizard with AI pricing + copywriting. */
 (() => {
   'use strict';
-  const { $, $$, esc, api, auth, toast, money, inr, seg } = window.RMD;
+  const { $, $$, esc, api, auth, toast, money, inr, seg, uploadPhoto } = window.RMD;
   const qs = new URLSearchParams(location.search);
   let cat = ['pg', 'commercial'].includes(qs.get('category')) ? qs.get('category') : 'residential';
   let step = 1;
@@ -69,7 +69,7 @@
     const btn = $('#aiBtn'); btn.disabled = true; btn.textContent = 'Thinking…';
     try {
       const p = collect();
-      const r = await api('/api/owner/assist', { property: p });
+      const r = await api('/api/owner/assist', { property: p, lang: $('#aiLang').value });
       const sp = r.suggested_price || {};
       let price = '';
       if (sp.rooms) {
@@ -82,8 +82,24 @@
       }
       $('#wTitle').value = $('#wTitle').value || r.generated.title;
       $('#wDesc').value = r.generated.description;
+      if (r.generated.by === 'claude') toast('Written by Claude from your listing details. Review it before publishing.');
       $('#aiOut').innerHTML = `${price}<p class="fine">Listing quality: <b>${r.quality.score}/100</b></p>${r.quality.tips.length ? `<ul class="tips">${r.quality.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`;
     } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = '✦ Regenerate with AI'; }
+  });
+
+  // ---- photo upload (Firebase Storage)
+  auth.ready.then(() => { if (!auth.features.storage) $('#uploadField').hidden = true; });
+  $('#wFiles').addEventListener('change', async (e) => {
+    const files = [...e.target.files].slice(0, 12);
+    for (const f of files) {
+      const chip = document.createElement('div'); chip.className = 'thumb is-loading'; chip.textContent = 'Uploading…'; $('#thumbs').appendChild(chip);
+      try {
+        const url = await uploadPhoto(f);
+        chip.className = 'thumb'; chip.innerHTML = `<img src="${esc(url)}" alt="">`;
+        $('#wPhotos').value = ($('#wPhotos').value.trim() + '\n' + url).trim();
+      } catch (err) { chip.remove(); toast(err.message); }
+    }
+    e.target.value = '';
   });
 
   // ---- steps

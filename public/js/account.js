@@ -1,7 +1,7 @@
 /* Rent-finder account: alerts, notifications, shortlist, enquiries, recently viewed, profile. */
 (() => {
   'use strict';
-  const { $, $$, esc, api, auth, toast, pager, cardHTML, recent, ago, seg, alertMe } = window.RMD;
+  const { $, $$, esc, api, auth, toast, pager, cardHTML, recent, ago, seg, alertMe, enablePush } = window.RMD;
   const qs = new URLSearchParams(location.search);
   const TABS = ['alerts', 'notifications', 'shortlist', 'enquiries', 'recent', 'profile'];
   let tab = TABS.includes(qs.get('tab')) ? qs.get('tab') : 'alerts';
@@ -95,6 +95,7 @@
     const u = auth.user;
     $('#pName').value = u.name || ''; $('#pPhone').value = u.phone || ''; $('#pEmail').textContent = `Signed in as ${u.email}${auth.mode === 'dev' ? ' (developer login)' : ''}`;
     roleSeg = roleSeg || seg($('#pRole'), u.role || 'finder');
+    renderPhone(); loadNotify();
   }
   $('#profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -102,4 +103,45 @@
     Object.assign(auth.user, u); toast('Profile saved');
   });
   $('#signOut').addEventListener('click', auth.signOut);
+
+  // ---- alert delivery channels
+  async function loadNotify() {
+    try {
+      const r = await api('/api/me/notify');
+      $('#nEmail').checked = r.notify.email; $('#nPush').checked = r.notify.push;
+      $('#nAvail').textContent = [r.available.email ? '' : 'Email alerts are not switched on for this site yet.', r.available.push ? '' : 'Push alerts are not switched on for this site yet.'].filter(Boolean).join(' ') || 'Alerts arrive in the app, by email and as push notifications.';
+      $('#pushHere').hidden = !r.available.push;
+    } catch { /* signed out */ }
+  }
+  ['#nEmail', '#nPush'].forEach((sel) => $(sel).addEventListener('change', async () => {
+    await api('/api/me/notify', { email: $('#nEmail').checked, push: $('#nPush').checked }, 'PATCH'); toast('Alert settings saved');
+  }));
+  $('#pushHere').addEventListener('click', async () => { try { await enablePush(); toast('Push notifications are on for this device.'); } catch (e) { toast(e.message); } });
+
+  // ---- phone verification (Firebase phone auth)
+  let confirmation = null, verifier = null;
+  function renderPhone() {
+    const u = auth.user;
+    $('#pVerified').textContent = u.phoneVerified ? `✓ ${u.phone}` : '';
+    $('#phoneVerify').hidden = auth.mode !== 'firebase';
+  }
+  $('#otpSend').addEventListener('click', async () => {
+    const phone = $('#otpPhone').value.replace(/[\s-]/g, '');
+    const e164 = /^\+/.test(phone) ? phone : '+91' + phone.replace(/^0/, '');
+    if (!/^\+\d{10,15}$/.test(e164)) return toast('Enter a valid mobile number.');
+    try {
+      verifier = verifier || new window.firebase.auth.RecaptchaVerifier('recaptcha', { size: 'invisible' });
+      confirmation = await auth.fb.currentUser.linkWithPhoneNumber(e164, verifier);
+      $('#otpStep').hidden = false; toast('OTP sent by SMS.');
+    } catch (e) { toast((e.message || 'Could not send OTP').replace('Firebase: ', '')); }
+  });
+  $('#otpVerify').addEventListener('click', async () => {
+    try {
+      await confirmation.confirm($('#otpCode').value.trim());
+      await auth.fb.currentUser.getIdToken(true);
+      Object.assign(auth.user, await api('/api/me/verify-phone', {}));
+      renderPhone(); $('#otpStep').hidden = true; toast('Phone verified.');
+    } catch (e) { toast((e.message || 'Wrong code').replace('Firebase: ', '')); }
+  });
+
 })();

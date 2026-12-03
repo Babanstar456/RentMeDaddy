@@ -63,7 +63,8 @@
         <fieldset class="wstep" data-step="3" hidden>
           <legend class="title">Price &amp; <em>words.</em></legend>
           <div class="ai-box" id="aiBox"><p class="eyebrow">AI assistant</p><p>Get a suggested price range and a written listing based on your details and the locality.</p>
-            <button type="button" class="btn btn--crimson" id="aiBtn">✦ Generate with AI</button><div id="aiOut"></div></div>
+            <div class="answer__actions"><select id="aiLang" class="input" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা (Bengali)</option><option value="hinglish">Hinglish</option></select>
+            <button type="button" class="btn btn--crimson" id="aiBtn">✦ Generate with AI</button></div><div id="aiOut"></div></div>
           <label class="field" data-for="residential commercial"><span class="label" id="priceLabel">Monthly rent (₹)</span><input id="wPrice" type="number" min="1000" placeholder="e.g. 28000" /></label>
           <p class="fine" data-for="pg">Bed prices are set per room type in step 2; AI suggestions appear above.</p>
           <label class="field"><span class="label">Title</span><input id="wTitle" maxlength="120" /></label>
@@ -73,6 +74,9 @@
         <!-- 4 -->
         <fieldset class="wstep" data-step="4" hidden>
           <legend class="title">Photos &amp; <em>contact.</em></legend>
+          <div class="field" id="uploadField"><span class="label">Upload photos</span>
+            <label class="upload"><input type="file" id="wFiles" accept="image/*" multiple /><span>Choose photos from your phone or computer (up to 12, 8 MB each)</span></label>
+            <div class="thumbs" id="thumbs"></div></div>
           <label class="field"><span class="label">Photo links (one per line, https://…)</span><textarea id="wPhotos" rows="4" placeholder="https://…/living-room.jpg"></textarea></label>
           <p class="fine">Paste image links (Google Photos shared link, Cloudinary, etc.). Listings with 4+ photos get far more enquiries.</p>
           <label class="field"><span class="label">Contact number (shown only to signed-in users)</span><input id="wPhone" type="tel" placeholder="98300 00000" /></label>

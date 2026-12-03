@@ -12,5 +12,6 @@ if (process.env.VERCEL) {
   console.log(`\n  RentMeDaddy → http://localhost:${PORT}   (auth: ${auth.firebaseEnabled ? 'Firebase' : auth.devLoginEnabled ? 'developer login, Firebase not configured' : 'disabled'})\n`);
   await aiProcess.start(ai.AI_URL);
   warmVerdicts();
+  require('./history').record(magicbricks.getLive()).then((n) => n && console.log(`[history] ${n} price snapshots recorded`)).catch(() => {});
   magicbricks.start(onMagicbricksRefresh);
 });

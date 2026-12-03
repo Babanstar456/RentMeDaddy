@@ -1,7 +1,7 @@
 /* Listing detail: homes, PGs and commercial spaces, with AI verdict and enquiry / booking. */
 (() => {
   'use strict';
-  const { $, $$, esc, money, inr, api, auth, toast, houseArt, verdictCls, gauge, cardHTML, homesUrl, recent, CTYPE, GENDER, FOOD } = window.RMD;
+  const { $, $$, esc, money, inr, api, auth, toast, houseArt, verdictCls, gauge, cardHTML, homesUrl, recent, CTYPE, GENDER, FOOD, sparkline } = window.RMD;
   const id = decodeURIComponent(location.pathname.split('/').pop() || '');
   const ref = document.referrer && new URL(document.referrer);
   if (ref && ref.host === location.host && ['/homes', '/pg', '/commercial'].includes(ref.pathname)) $('#backLink').href = ref.pathname + ref.search;
@@ -83,6 +83,7 @@
             <a class="btn btn--ghost" href="/locality/${esc(l.locality)}">${esc(l.localityName)} reviews</a>
             <a class="btn btn--ghost" href="${esc(cat === 'residential' ? homesUrl({ mode: m, localities: l.locality }) : `/${cat}?localities=${encodeURIComponent(l.locality)}`)}">More in ${esc(l.localityName)}</a>
           </div>
+          <div id="insights" class="insights"><div class="skeleton" style="min-height:160px"></div></div>
         </div>
         <aside class="panel verdict-card s-ink">${verdict}<div style="margin-top:22px">${contact}</div>${enquiry}</aside>
       </div>`;
@@ -114,6 +115,7 @@
       });
     }
 
+    loadInsights(l);
     if (l.similar.length) {
       $('#similarSection').hidden = false;
       $('#similarGrid').innerHTML = l.similar.map(cardHTML).join('');
@@ -121,4 +123,52 @@
   }).catch((err) => {
     $('#listingBody').innerHTML = `<p class="empty">${esc(err.message)}. <a href="/homes">Back to all homes</a></p>`;
   });
+
+  // ---------------------------------------------------------------- AI insights
+  async function loadInsights(l, dest) {
+    const box = $('#insights');
+    const unitTxt = l.category === 'pg' ? '/bed' : l.mode === 'rent' ? '/mo' : '';
+    try {
+      const [ins, trend, dests] = await Promise.all([
+        api(`/api/listings/${encodeURIComponent(l.id)}/insights${dest ? '?dest=' + encodeURIComponent(dest) : ''}`),
+        api(`/api/trends?locality=${encodeURIComponent(l.locality)}&category=${l.category || 'residential'}&mode=${l.mode}`).catch(() => null),
+        api('/api/destinations'),
+      ]);
+      const ex = ins.explain;
+      const maxAbs = ex ? Math.max(1, ...ex.factors.map((f) => Math.abs(f.delta))) : 1;
+      const why = ex && ex.factors.length ? `<div class="ins-block"><p class="eyebrow">Why this price?</p>
+          <p class="fine">AI fair price ${esc(money(ex.fair, l.mode))}${unitTxt}. What each feature is worth, versus the same ${l.category === 'pg' ? 'bed' : 'home'} without it:</p>
+          <div class="drivers">${ex.factors.map((f) => `<div class="driver"><span>${esc(f.label)}</span><i><b class="${f.delta >= 0 ? 'pos' : 'neg'}" style="width:${Math.round(Math.abs(f.delta) / maxAbs * 100)}%"></b></i><em class="${f.delta >= 0 ? 'up' : 'down'}">${f.delta >= 0 ? '+' : '−'}${esc(money(Math.abs(f.delta), l.mode))}</em></div>`).join('')}</div>
+          <p class="fine">${esc(ex.locality.name)} is ${Math.abs(ex.locality.vs_city_pct)}% ${ex.locality.vs_city_pct >= 0 ? 'above' : 'below'} Kolkata's middle price band.</p></div>` : '';
+      const opts = dests.map((d) => `<option value="${esc(d.id)}" ${d.id === dest ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+      const commute = `<div class="ins-block"><p class="eyebrow">Commute (approx.)</p>
+          <select id="destSel" class="input"><option value="">Nearest key places</option>${opts}</select>
+          <div class="commutes">${ins.commutes.map((c) => `<div class="commute"><b>${esc(c.name)}</b><span>${c.km} km</span>
+            <span>${c.walk != null ? `🚶 ${c.walk} min · ` : ''}🚕 ${c.mins.cab} min · 🚌 ${c.mins.bus} min${c.mins.metro ? ` · 🚇 ${c.mins.metro} min` : ''}</span></div>`).join('')}</div>
+          <p class="fine">Peak-hour estimates from straight-line distance, not live traffic.</p></div>`;
+      const tr = trend && trend.weeks.length ? `<div class="ins-block"><p class="eyebrow">${esc(l.localityName)} price trend · real listings</p>
+          ${trend.weeks.length > 1 ? `<div class="trend">${sparkline(trend.weeks)}<span class="${trend.changePct > 0 ? 'up' : 'down'}">${trend.changePct != null ? `${trend.changePct > 0 ? '▲' : '▼'} ${Math.abs(trend.changePct)}% since ${esc(trend.since)}` : ''}</span></div>` : ''}
+          <p class="fine">Median ${esc(money(trend.weeks[trend.weeks.length - 1].median, l.mode))} ${esc(trend.unit)} across ${trend.weeks[trend.weeks.length - 1].count} live listings this week. Tracking since ${esc(trend.since)}; the trend line fills in week by week.</p></div>` : '';
+      const nego = ins.negotiation ? `<div class="ins-block"><p class="eyebrow">Negotiation helper</p>
+          <p class="fine">Suggested opening offer <b>${esc(money(ins.negotiation.opening, l.mode))}${unitTxt}</b>, a fair close around <b>${esc(money(ins.negotiation.target, l.mode))}${unitTxt}</b>.</p>
+          <textarea id="negoMsg" rows="4" class="nego">${esc(ins.negotiation.message)}</textarea>
+          <div class="answer__actions"><button type="button" class="btn btn--ghost btn--sm" id="negoCopy">Copy</button>
+          <a class="btn btn--ghost btn--sm" id="negoWa" target="_blank" rel="noopener" href="https://wa.me/${l.contact ? l.contact.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1') : ''}?text=${encodeURIComponent(ins.negotiation.message)}">Send on WhatsApp</a></div></div>` : '';
+      const share = `<div class="ins-block"><p class="eyebrow">Share &amp; location</p>
+          <div class="answer__actions"><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${l.title} · ${money(l.category === 'pg' ? Math.min(...l.rooms.map((r) => r.price)) : l.price, l.mode)}${unitTxt} · ${location.origin}/listing/${l.id}`)}">Share on WhatsApp</a>
+          <button type="button" class="btn btn--ghost btn--sm" id="copyLink">Copy link</button></div>
+          <div id="listingMap" class="listing-map"></div></div>`;
+      box.innerHTML = `<p class="eyebrow ins-head">AI insights</p>${why}${tr}${commute}${nego}${share}`;
+      $('#destSel').addEventListener('change', (e) => loadInsights(l, e.target.value));
+      $('#negoCopy')?.addEventListener('click', () => { navigator.clipboard?.writeText($('#negoMsg').value); toast('Message copied'); });
+      $('#negoMsg')?.addEventListener('input', (e) => { $('#negoWa').href = $('#negoWa').href.split('?')[0] + '?text=' + encodeURIComponent(e.target.value); });
+      $('#copyLink').addEventListener('click', () => { navigator.clipboard?.writeText(`${location.origin}/listing/${l.id}`); toast('Link copied'); });
+      if (window.mappls && l.lat) {
+        const m = new window.mappls.Map('listingMap', { center: { lat: l.lat, lng: l.lng }, zoom: 14, scrollwheel: false });
+        m.addListener('load', () => new window.mappls.Marker({ map: m, position: { lat: l.lat, lng: l.lng } }));
+      } else $('#listingMap').remove();
+    } catch (e) {
+      box.innerHTML = `<p class="fine">Insights unavailable right now (${esc(e.message)}).</p>`;
+    }
+  }
 })();

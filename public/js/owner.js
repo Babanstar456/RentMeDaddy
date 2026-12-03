@@ -40,7 +40,8 @@
         ${ai.reasons ? `<div class="why">${ai.reasons.map((r) => `<span class="tag">${esc(r)}</span>`).join('')}</div>` : ''}
         ${ai.next_action ? `<p class="lead__next">✦ ${esc(ai.next_action)}</p>` : ''}
         ${(l.notes || []).length ? `<ul class="lead__notes">${l.notes.slice(-3).map((n) => `<li><small>${esc(ago(n.at))}</small> ${esc(n.text)}</li>`).join('')}</ul>` : ''}
-        <details class="lead__reply"><summary>AI reply draft</summary><p>${esc(ai.reply || '')}</p><button type="button" class="link-btn" data-copy>Copy</button></details>
+        <details class="lead__reply"><summary>AI reply draft</summary><p>${esc(ai.reply || '')}</p>
+          <div class="lead__langs"><button type="button" class="link-btn" data-copy>Copy</button><span>Rewrite in</span><button type="button" class="link-btn" data-reply="en">English</button><button type="button" class="link-btn" data-reply="bn">বাংলা</button><button type="button" class="link-btn" data-reply="hinglish">Hinglish</button></div></details>
       </div>
       <div class="lead__side">
         <select data-stage aria-label="Stage">${STAGES.map(([v, t]) => `<option value="${v}" ${l.stage === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -63,6 +64,15 @@
     container.onclick = async (e) => {
       const card = e.target.closest('.lead'); if (!card) return;
       if (e.target.matches('[data-set]')) { await patch(card.dataset.id, { stage: e.target.dataset.set }); toast(e.target.dataset.set === 'won' ? 'Booking confirmed. A bed was taken out of availability.' : 'Declined'); reload(); }
+      if (e.target.matches('[data-reply]')) {
+        const p = card.querySelector('.lead__reply p'); p.textContent = 'Writing…';
+        try {
+          const r = await api('/api/owner/leads/' + encodeURIComponent(card.dataset.id) + '/reply', { lang: e.target.dataset.reply });
+          p.textContent = r.reply;
+          const wa = card.querySelector('a[href^="https://wa.me/"]'); if (wa) wa.href = wa.href.split('?')[0] + '?text=' + encodeURIComponent(r.reply);
+          if (r.by !== 'claude') toast('Template reply. Add an Anthropic API key for AI-written replies in any language.');
+        } catch (err) { p.textContent = ''; toast(err.message); }
+      }
       if (e.target.matches('[data-copy]')) { navigator.clipboard?.writeText(card.querySelector('.lead__reply p').textContent); toast('Reply copied'); }
     };
     container.onsubmit = async (e) => {

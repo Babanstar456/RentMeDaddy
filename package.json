@@ -10,13 +10,17 @@
     "ai": "cd ai && .venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000",
     "train:ai": "cd ai && .venv/bin/python -c \"import os; os.path.exists('models/compact.npz') and os.remove('models/compact.npz'); import model; model.PriceModel()\"",
     "vercel:dev": "vercel dev",
-    "firebase:check": "node scripts/firebase-check.js"
+    "firebase:check": "node scripts/firebase-check.js",
+    "test": "node --test test/",
+    "test:ai": "cd ai && .venv/bin/python -m unittest discover -s tests -v"
   },
   "engines": {
     "node": ">=20.12"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "express": "^4.21.2",
-    "firebase-admin": "^12.7.0"
+    "firebase-admin": "^12.7.0",
+    "zod": "^4.6.7"
   }
 }
