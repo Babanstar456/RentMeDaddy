@@ -163,7 +163,10 @@ app.get('/api/health', async (_req, res) => {
   const count = (c) => all.filter((l) => (l.category || 'residential') === c).length;
   res.json({ status: 'ok', listings: all.length, byCategory: { residential: count('residential'), pg: count('pg'), commercial: count('commercial') },
     source: magicbricks.getLive().length ? 'magicbricks' : 'sample', magicbricks: magicbricks.getStatus(), verdictsReady: aiReady,
-    auth: auth.firebaseEnabled ? 'firebase' : auth.devLoginEnabled ? 'dev' : 'none', users: store.all('users').length, ai: aiHealth });
+    auth: auth.firebaseEnabled ? 'firebase' : auth.devLoginEnabled ? 'dev' : 'none', users: store.all('users').length,
+    storage: { backend: store.backend, firestoreDatabase: store.backend === 'firestore' ? (process.env.FIRESTORE_DATABASE_ID || '(default)') : null },
+    features: { push: Boolean(auth.firebaseEnabled && process.env.FIREBASE_VAPID_KEY), email: require('./notify').channels().email, claude: llm.enabled },
+    ai: aiHealth });
 });
 
 app.get('/api/localities', (_req, res) => {
